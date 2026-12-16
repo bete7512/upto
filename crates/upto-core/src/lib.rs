@@ -1,6 +1,7 @@
 //! Shared by the recorder and the window: storage, privacy filters, the rules
 //! for when time counts, and the link between the two programs.
 
+pub mod autostart;
 pub mod control;
 pub mod day;
 pub mod filter;

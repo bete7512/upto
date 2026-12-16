@@ -29,3 +29,14 @@ expect "Stopped" stop
 wait
 expect "isn't recording" status
 expect "Mood: 4/5" today
+
+# What happens at login. This changes the user's own login entries, so it only
+# runs on the build servers.
+if [[ -n ${CI:-} ]]; then
+  expect "doesn't start" autostart
+  expect "starts recording" autostart on
+  expect "doesn't start" autostart off
+  "$(dirname "$upto")/upto-app" --record
+  expect "Recording" status
+  expect "Stopped" stop
+fi

@@ -38,7 +38,7 @@ impl Platform {
     pub fn poll(&mut self) -> Result<Snapshot> {
         // SAFETY: takes two numbers and returns one.
         let idle = unsafe { CGEventSourceSecondsSinceLastEventType(ANY_SESSION_STATE, ANY_INPUT) };
-        Ok(Snapshot { window: window(), idle_ms: (idle * 1000.0) as i64, playing: Vec::new(), locked: locked() })
+        Ok(Snapshot { window: window(), idle_ms: (idle * 1000.0) as i64, locked: locked(), ..Snapshot::default() })
     }
 }
 

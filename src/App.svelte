@@ -13,6 +13,7 @@
   let status = $state<Status | null>(null);
   let known = $state(false);
   let settings = $state<Settings | null>(null);
+  let autostart = $state(false);
   let error = $state("");
   let busy = $state(false);
 
@@ -53,7 +54,7 @@
 
   async function openSettings() {
     try {
-      settings = await api.settings();
+      [settings, autostart] = await Promise.all([api.settings(), api.autostart()]);
       view = "settings";
     } catch (e) {
       error = String(e);
@@ -106,7 +107,7 @@
 <main>
   {#if error}<p class="card error" role="alert">{error}</p>{/if}
   {#if view === "settings" && settings}
-    <SettingsView {settings} onsaved={(s) => (settings = s)} />
+    <SettingsView {settings} {autostart} onsaved={(s) => (settings = s)} />
   {:else if day}
     <Today {day} {status} {isToday} {change} />
   {/if}

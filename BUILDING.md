@@ -101,4 +101,4 @@ scripts/smoke.sh target/debug/upto    # records for a few seconds in a throwaway
 * Unfiltered titles stay in memory. Only what `filter.rs` returns may be saved or sent to
   the window.
 * If it isn't certain that a browser window is a normal one, its title isn't saved.
-* The recorder starts only when the user starts it.
+* The recorder starts only when the user starts it, or at login if they turned that on.

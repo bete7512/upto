@@ -18,7 +18,8 @@ pub enum Kind {
     Idle,
     /// Something playing.
     Media,
-    /// A video playing in the window in use.
+    /// A video playing where it can be seen, and the window it plays in. Version
+    /// 0.1.0 saved these without a window, for the window in use only.
     Video,
     Lock,
     /// The computer was asleep.
@@ -208,7 +209,7 @@ impl Store {
     /// Deletes an app's time in a range, and anything it played meanwhile.
     pub fn delete_app(&mut self, app: &str, from: i64, to: i64) -> Result<()> {
         self.cut(from, to, |e| {
-            matches!(e.kind, Kind::Focus | Kind::Media) && e.app.as_deref() == Some(app)
+            matches!(e.kind, Kind::Focus | Kind::Media | Kind::Video) && e.app.as_deref() == Some(app)
         })
     }
 

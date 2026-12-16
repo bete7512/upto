@@ -1,13 +1,14 @@
 // Without this, Windows opens a console next to the window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use anyhow::{Context, anyhow};
 use chrono::NaiveDate;
 use tauri::State;
+use upto_core::autostart;
 use upto_core::control::{self, Command, Status};
 use upto_core::day::{self, Day};
 use upto_core::settings::Settings;
@@ -49,26 +50,27 @@ fn set_paused(app: State<App>, paused: bool) -> Reply<Option<Status>> {
     control::send(&app.dir, if paused { Command::Pause } else { Command::Resume }).map_err(text)
 }
 
-/// Starts the recorder, which keeps going after this window closes.
 #[tauri::command(async)]
 fn start_recorder(app: State<App>) -> Reply<Status> {
-    let log = app.dir.join("recorder.log");
-    let start = || -> anyhow::Result<Status> {
-        if let Some(status) = control::send(&app.dir, Command::Status)? {
+    start(&app.dir).map_err(text)
+}
+
+/// Starts the recorder, which keeps going after this program closes.
+fn start(dir: &Path) -> anyhow::Result<Status> {
+    if let Some(status) = control::send(dir, Command::Status)? {
+        return Ok(status);
+    }
+    let log = dir.join("recorder.log");
+    control::start_detached(&control::sibling("upto")?, &["run"], Some(&log))?;
+    for _ in 0..30 {
+        std::thread::sleep(Duration::from_millis(100));
+        if let Ok(Some(status)) = control::send(dir, Command::Status) {
             return Ok(status);
         }
-        control::start_detached(&control::sibling("upto")?, &["run"], Some(&log))?;
-        for _ in 0..30 {
-            std::thread::sleep(Duration::from_millis(100));
-            if let Ok(Some(status)) = control::send(&app.dir, Command::Status) {
-                return Ok(status);
-            }
-        }
-        let reason = std::fs::read_to_string(&log).context("the recorder didn't start")?;
-        let reason = reason.lines().last().unwrap_or("the recorder didn't start");
-        Err(anyhow!("{}", reason.trim_start_matches("upto: ")))
-    };
-    start().map_err(text)
+    }
+    let reason = std::fs::read_to_string(&log).context("the recorder didn't start")?;
+    let reason = reason.lines().last().unwrap_or("the recorder didn't start");
+    Err(anyhow!("{}", reason.trim_start_matches("upto: ")))
 }
 
 #[tauri::command(async)]
@@ -113,9 +115,22 @@ fn save_settings(app: State<App>, settings: Settings) -> Reply<Settings> {
     Ok(saved)
 }
 
+#[tauri::command(async)]
+fn get_autostart() -> Reply<bool> {
+    autostart::is_on().map_err(text)
+}
+
+#[tauri::command(async)]
+fn set_autostart(on: bool) -> Reply<()> {
+    autostart::set(on).map_err(text)
+}
+
 fn main() -> anyhow::Result<()> {
     let dir = store::default_dir()?;
     let store = Mutex::new(Store::open(&dir)?);
+    if std::env::args().nth(1).as_deref() == Some(autostart::RECORD) {
+        return start(&dir).map(drop);
+    }
     tauri::Builder::default()
         .manage(App { dir, store })
         .invoke_handler(tauri::generate_handler![
@@ -129,6 +144,8 @@ fn main() -> anyhow::Result<()> {
             delete_media,
             get_settings,
             save_settings,
+            get_autostart,
+            set_autostart,
         ])
         .run(tauri::generate_context!())?;
     Ok(())

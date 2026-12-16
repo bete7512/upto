@@ -71,7 +71,8 @@ mod linux {
 
     impl Tray {
         pub fn new(tx: Sender<Request>) -> anyhow::Result<Self> {
-            Ok(Self(Item { paused: false, tx }.spawn()?))
+            // When Upto starts at login, the top bar may not be there yet.
+            Ok(Self(Item { paused: false, tx }.assume_sni_available(true).spawn()?))
         }
 
         pub fn set_paused(&self, paused: bool) {
@@ -80,6 +81,13 @@ mod linux {
     }
 
     impl ksni::Tray for Item {
+        /// Nothing shows tray icons right now. Stays ready, so the icon appears
+        /// as soon as something does.
+        fn watcher_offline(&self, _: ksni::OfflineReason) -> bool {
+            eprintln!("upto: no place for the tray icon yet. Use \"upto status\" and \"upto stop\".");
+            true
+        }
+
         // A left click opens the menu too, instead of doing nothing.
         const MENU_ON_ACTIVATE: bool = true;
 

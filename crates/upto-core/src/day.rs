@@ -15,7 +15,7 @@ use crate::store::{Event, Kind, Store};
 #[serde(rename_all = "snake_case")]
 pub enum State {
     Active,
-    /// No input, but a video is playing in the window in use.
+    /// No input, but a video is playing in a window that can be seen.
     Watching,
     /// Watching for so long without input that they may have left.
     MaybeAway,
@@ -211,7 +211,11 @@ fn segments(events: &[Event], from: i64, to: i64, settings: &Settings) -> Vec<Se
             }
         };
         let used = matches!(state, State::Active | State::Watching | State::MaybeAway);
-        let window = focus.at(start).filter(|_| used || state == State::Away);
+        let mut window = focus.at(start).filter(|_| used || state == State::Away);
+        if matches!(state, State::Watching | State::MaybeAway) {
+            // The video can be on another screen than the window in use.
+            window = video.at(start).filter(|v| v.app.is_some()).or(window);
+        }
         // Nothing was recorded here at all.
         if window.is_none() && !matches!(state, State::Asleep | State::Locked | State::Paused | State::Away) {
             continue;
@@ -380,6 +384,21 @@ mod tests {
         ]);
         assert_eq!(states(&d), [(0, 10, Active), (10, 70, Watching), (70, 110, MaybeAway), (110, 120, Away)]);
         assert_eq!(d.entries[0].ms, 70 * M);
+    }
+
+    #[test]
+    fn a_video_on_another_screen_counts_for_its_own_app() {
+        use State::*;
+        let d = day(&[
+            ev(Kind::Focus, 0, 60, "VS Code", "main.rs"),
+            ev(Kind::Idle, 20, 50, "", ""),
+            ev(Kind::Video, 5, 45, "Google Chrome", "Film"),
+        ]);
+        // While typing, the time belongs to the work.
+        assert_eq!(states(&d), [(0, 20, Active), (20, 45, Watching), (45, 50, Away), (50, 60, Active)]);
+        let apps: Vec<_> = d.entries.iter().map(|e| (e.app.as_str(), e.ms / M)).collect();
+        assert_eq!(apps, [("VS Code", 20), ("Google Chrome", 25), ("VS Code", 10)]);
+        assert_eq!(d.entries[1].titles[0].name, "Film");
     }
 
     #[test]

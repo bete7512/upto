@@ -36,7 +36,7 @@ pub struct Recorder {
     next_focus: Option<(Label, i64)>,
     idle: Option<Open<()>>,
     lock: Option<Open<()>>,
-    video: Option<Open<()>>,
+    video: Option<Open<Label>>,
     pause: Option<Open<()>>,
     media: HashMap<Label, String>,
 }
@@ -186,12 +186,19 @@ impl Recorder {
     }
 
     fn track_video(&mut self, snap: &Snapshot, now: i64) -> Result<()> {
-        let watching = !snap.locked
-            && snap.window.as_ref().is_some_and(|w| snap.playing.iter().any(|p| filter::is_watching(w, p)));
-        match (watching, self.video.take()) {
-            (true, None) => self.video = Some(self.open(Kind::Video, now, ())?),
-            (false, Some(open)) => self.close(open.id, now)?,
-            (_, same) => self.video = same,
+        // The window in use comes first, then the ones on other screens.
+        let mut windows = snap.window.iter().chain(&snap.others).filter(|_| !snap.locked);
+        let video = windows
+            .find(|w| snap.playing.iter().any(|p| filter::is_watching(w, p)))
+            .map(|w| filter::window(w, &self.settings));
+        if self.video.as_ref().map(|open| &open.what) == video.as_ref() {
+            return Ok(());
+        }
+        if let Some(open) = self.video.take() {
+            self.close(open.id, now)?;
+        }
+        if let Some(label) = video {
+            self.video = Some(self.open_label(Kind::Video, now, label)?);
         }
         Ok(())
     }
@@ -222,8 +229,10 @@ impl Recorder {
             return Ok(());
         }
         let keep = |id: &String| !gone.contains(id);
-        self.focus = self.focus.take().filter(|o| keep(&o.id));
-        for open in [&mut self.idle, &mut self.lock, &mut self.video, &mut self.pause] {
+        for open in [&mut self.focus, &mut self.video] {
+            *open = open.take().filter(|o| keep(&o.id));
+        }
+        for open in [&mut self.idle, &mut self.lock, &mut self.pause] {
             *open = open.take().filter(|o| keep(&o.id));
         }
         self.media.retain(|_, id| keep(id));
@@ -231,9 +240,9 @@ impl Recorder {
     }
 
     fn open_ids(&self) -> Vec<String> {
-        let plain = [&self.idle, &self.lock, &self.video, &self.pause];
-        let plain = plain.into_iter().flatten().map(|o| &o.id);
-        plain.chain(self.focus.iter().map(|o| &o.id)).chain(self.media.values()).cloned().collect()
+        let plain = [&self.idle, &self.lock, &self.pause].into_iter().flatten().map(|o| &o.id);
+        let windows = [&self.focus, &self.video].into_iter().flatten().map(|o| &o.id);
+        plain.chain(windows).chain(self.media.values()).cloned().collect()
     }
 
     fn open<T>(&self, kind: Kind, at: i64, what: T) -> Result<Open<T>> {
@@ -412,8 +421,27 @@ mod tests {
             ..at("Google Chrome", "Film - YouTube - Google Chrome")
         });
         t.r.close_all(10 * S).unwrap();
-        assert_eq!(t.events(Kind::Video), own(&[(0, 10, "")]));
+        assert_eq!(t.events(Kind::Video), own(&[(0, 10, "Google Chrome")]));
         assert_eq!(t.events(Kind::Focus), own(&[(0, 10, "Google Chrome")]));
+    }
+
+    #[test]
+    fn video_on_another_screen_is_noticed() {
+        let chrome = |title: &str, privacy| Window { app: "Google Chrome".into(), title: title.into(), privacy };
+        let film = || vec![Playing { app: "Google Chrome".into(), title: "Film".into(), artist: String::new() }];
+        let mut t = Test::new();
+        let others = [chrome("Docs - Google Chrome", Privacy::Normal), chrome("Film - YouTube - Google Chrome", Privacy::Normal)];
+        t.run(10, |_| Snapshot { playing: film(), others: others.to_vec(), ..at("VS Code", "a") });
+        // Hidden behind another window: still playing, no longer watched.
+        t.run(20, |_| Snapshot { playing: film(), ..at("VS Code", "a") });
+        // A window that can't be confirmed as normal keeps its title private.
+        let unknown = [chrome("Film - YouTube - Google Chrome", Privacy::Unknown)];
+        t.run(30, |_| Snapshot { playing: film(), others: unknown.to_vec(), ..at("VS Code", "a") });
+        t.run(40, |_| Snapshot { playing: film(), others: unknown.to_vec(), locked: true, ..at("VS Code", "a") });
+        assert_eq!(t.events(Kind::Video), own(&[(0, 10, "Film - YouTube"), (20, 30, "Google Chrome")]));
+        t.r.close_all(40 * S).unwrap();
+        assert_eq!(t.events(Kind::Focus), own(&[(0, 30, "a")]));
+        assert_eq!(t.events(Kind::Media), own(&[(0, 40, "Film")]));
     }
 
     #[test]

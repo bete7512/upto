@@ -19,6 +19,9 @@ pub use imp::Platform;
 pub struct Snapshot {
     /// `None` when no window is in use, such as on an empty desktop.
     pub window: Option<Window>,
+    /// Other windows that can be seen, such as on a second screen, and that
+    /// belong to an app that is playing something. Only Linux reports these.
+    pub others: Vec<Window>,
     pub idle_ms: i64,
     pub playing: Vec<Playing>,
     pub locked: bool,

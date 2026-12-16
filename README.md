@@ -72,9 +72,11 @@ To build it yourself, see [BUILDING.md](BUILDING.md).
 
 ## Use
 
-Open Upto and choose **Start recording**. Upto never starts by itself, not even when
-you log in. While it records, its icon is in the top bar, with Pause and Quit. You can
-close the window and recording continues.
+Open Upto and choose **Start recording**. While it records, its icon is in the top bar,
+with Pause and Quit. You can close the window and recording continues.
+
+After a restart, Upto records again only if you turn on **Start when I log in** in
+Settings. It's off until you do. A pause lasts until you resume or Upto restarts.
 
 There is also a command line:
 
@@ -85,6 +87,7 @@ There is also a command line:
 | `upto mood 4` | Save how you feel, from 1 to 5 |
 | `upto pause`, `upto resume` | Take a break from recording |
 | `upto status`, `upto stop` | Check or stop the recorder |
+| `upto autostart on`, `upto autostart off` | Choose whether it starts when you log in |
 
 Your data is one file. To remove everything, stop Upto and delete its folder:
 `~/.local/share/upto` (Linux), `~/Library/Application Support/upto` (macOS) or
@@ -99,6 +102,7 @@ Your data is one file. To remove everything, stop Upto and delete its folder:
 | Page titles from Chrome, Chromium | Yes, never from incognito | Not yet | Not yet |
 | Page titles from Firefox | Yes, never from private windows | Yes, never from private windows | Not yet |
 | Music and videos | Yes | Yes | Not yet |
+| Watching a video on another screen than the window in use | Yes | Not yet | Not yet |
 | Mood, timeline, pause, delete | Yes | Yes | Yes |
 | Tried on a real computer | Yes | No | No |
 

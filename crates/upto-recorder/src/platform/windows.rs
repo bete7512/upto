@@ -32,7 +32,13 @@ impl Platform {
     }
 
     pub fn poll(&mut self) -> Result<Snapshot> {
-        Ok(Snapshot { window: window(), idle_ms: idle_ms(), playing: self.playing(), locked: locked() })
+        Ok(Snapshot {
+            window: window(),
+            idle_ms: idle_ms(),
+            playing: self.playing(),
+            locked: locked(),
+            ..Snapshot::default()
+        })
     }
 
     fn playing(&self) -> Vec<Playing> {

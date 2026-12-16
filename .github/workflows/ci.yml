@@ -63,6 +63,8 @@ jobs:
       - name: Tests
         run: cargo test --workspace
 
+      - run: cargo build -p upto-app
+
       - name: Record for a few seconds (smoke test)
         shell: bash
         run: |

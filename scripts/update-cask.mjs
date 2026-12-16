@@ -49,6 +49,7 @@ cask "upto" do
   zap trash: [
     "~/Library/Application Support/upto",
     "~/Library/Caches/io.github.bete7512.upto",
+    "~/Library/LaunchAgents/io.github.bete7512.upto.plist",
     "~/Library/WebKit/io.github.bete7512.upto",
   ]
 end

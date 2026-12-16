@@ -52,4 +52,6 @@ export const api = {
     invoke<void>("delete_media", { name: m.app, title: m.title, artist: m.artist, from, to }),
   settings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
+  autostart: () => invoke<boolean>("get_autostart"),
+  setAutostart: (on: boolean) => invoke<void>("set_autostart", { on }),
 };

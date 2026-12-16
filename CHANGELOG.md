@@ -6,6 +6,20 @@ All notable changes to Upto are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-16
+
+### Added
+
+- A "Start when I log in" setting, off until you turn it on. Also
+  `upto autostart on` and `off`.
+
+### Fixed
+
+- Watching a video on one screen while the last window you clicked is on another
+  no longer counts as away. The time goes to the app that plays the video. Linux
+  only for now.
+- The tray icon now appears even if Upto starts before the top bar does.
+
 ### Changed
 
 - Upto now has a license: MIT.
@@ -27,5 +41,6 @@ First version.
 - Packages for Linux (X11), macOS and Windows. The macOS and Windows versions
   haven't been tried on real computers yet.
 
-[Unreleased]: https://github.com/bete7512/upto/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/bete7512/upto/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/bete7512/upto/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/bete7512/upto/releases/tag/v0.1.0

@@ -9,10 +9,10 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use chrono::{Local, NaiveDate, TimeZone};
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use interprocess::local_socket::prelude::*;
 use upto_core::control::{self, Command, Status};
-use upto_core::{day, now_ms, store, store::Store};
+use upto_core::{autostart, day, now_ms, store, store::Store};
 
 use platform::Platform;
 use recorder::Recorder;
@@ -49,6 +49,14 @@ enum Cmd {
     Status,
     /// Stop the recorder
     Stop,
+    /// Start recording when you log in: on or off (shows the setting if neither is given)
+    Autostart { set: Option<Switch> },
+}
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+enum Switch {
+    On,
+    Off,
 }
 
 /// A command for the recorder, and where to send its new status.
@@ -66,6 +74,7 @@ fn main() {
         Cmd::Resume => ask(Command::Resume),
         Cmd::Status => ask(Command::Status),
         Cmd::Stop => ask(Command::Stop),
+        Cmd::Autostart { set } => start_at_login(set),
     };
     if let Err(e) = result {
         eprintln!("upto: {e:#}");
@@ -82,6 +91,18 @@ fn ask(command: Command) -> Result<()> {
         (Command::Stop, _) => "Stopped.",
         (_, true) => "Paused. Continue with: upto resume",
         (_, false) => "Recording.",
+    });
+    Ok(())
+}
+
+fn start_at_login(set: Option<Switch>) -> Result<()> {
+    if let Some(switch) = set {
+        autostart::set(switch == Switch::On)?;
+    }
+    println!("{}", if autostart::is_on()? {
+        "Upto starts recording when you log in."
+    } else {
+        "Upto doesn't start when you log in."
     });
     Ok(())
 }

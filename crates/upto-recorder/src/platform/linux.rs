@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use upto_core::filter::{self, Playing, Privacy, Window};
 use x11rb::connection::Connection as _;
 use x11rb::protocol::screensaver::ConnectionExt as _;
-use x11rb::protocol::xproto::{Atom, AtomEnum, ConnectionExt as _};
+use x11rb::protocol::xproto::{Atom, AtomEnum, ConnectionExt as _, GetPropertyReply};
 use x11rb::rust_connection::RustConnection;
 use zbus::blocking::{Connection, MessageIterator, Proxy, connection, fdo::DBusProxy};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
@@ -24,8 +24,13 @@ const PRIVACY_TRIES: u32 = 5;
 x11rb::atom_manager! {
     Atoms: AtomsCookie {
         _NET_ACTIVE_WINDOW,
+        _NET_CLIENT_LIST_STACKING,
+        _NET_CURRENT_DESKTOP,
+        _NET_WM_DESKTOP,
         _NET_WM_NAME,
         _NET_WM_PID,
+        _NET_WM_STATE,
+        _NET_WM_STATE_HIDDEN,
         UTF8_STRING,
     }
 }
@@ -41,11 +46,11 @@ pub struct Platform {
     players_changed: Arc<AtomicBool>,
     players_read: Option<Instant>,
     playing: Vec<Playing>,
-    privacy: Option<PrivacyCheck>,
+    /// By window.
+    privacy: HashMap<u32, PrivacyCheck>,
 }
 
 struct PrivacyCheck {
-    window: u32,
     title: String,
     tries: u32,
     result: Privacy,
@@ -76,37 +81,82 @@ impl Platform {
             players_changed,
             players_read: None,
             playing: Vec::new(),
-            privacy: None,
+            privacy: HashMap::new(),
         })
     }
 
     pub fn poll(&mut self) -> Result<Snapshot> {
-        let idle: x11rb::protocol::screensaver::QueryInfoReply = self.x.screensaver_query_info(self.root)?.reply().context("the display closed")?;
-        Ok(Snapshot {
-            window: self.window()?,
-            idle_ms: i64::from(idle.ms_since_user_input),
-            playing: self.playing(),
-            locked: self.locked(),
-        })
+        let idle = self.x.screensaver_query_info(self.root)?.reply().context("the display closed")?;
+        let active = self.numbers(self.root, self.atoms._NET_ACTIVE_WINDOW)?.first().copied().unwrap_or(0);
+        let window = self.window(active)?;
+        let playing = self.playing();
+        // Only needed to find a video on another screen.
+        let found = window.iter().any(|w| playing.iter().any(|p| filter::is_watching(w, p)));
+        let others = if playing.is_empty() || found { Vec::new() } else { self.other_windows(active, &playing)? };
+        Ok(Snapshot { window, others, idle_ms: i64::from(idle.ms_since_user_input), playing, locked: self.locked() })
     }
 
-    fn window(&mut self) -> Result<Option<Window>> {
-        let active: x11rb::cookie::Cookie<'_, RustConnection, x11rb::protocol::xproto::GetPropertyReply> = self.x.get_property(false, self.root, self.atoms._NET_ACTIVE_WINDOW, AtomEnum::ANY, 0, 1)?;
-        let id = active.reply()?.value32().and_then(|mut v| v.next()).unwrap_or(0);
-        // The window can close between these calls, which simply gives no text.
+    /// Windows other than the active one that can be seen and whose app is
+    /// playing something. A window counts as seen when at least half of it is.
+    fn other_windows(&mut self, active: u32, playing: &[Playing]) -> Result<Vec<Window>> {
+        const ALL_DESKTOPS: u32 = u32::MAX;
+        let current = self.numbers(self.root, self.atoms._NET_CURRENT_DESKTOP)?.first().copied();
+        let mut above: Vec<Rect> = Vec::new();
+        let mut seen = Vec::new();
+        // From the top down, so everything that can cover a window comes first.
+        for id in self.numbers(self.root, self.atoms._NET_CLIENT_LIST_STACKING)?.into_iter().rev() {
+            let desktop = self.numbers(id, self.atoms._NET_WM_DESKTOP)?.first().copied();
+            let elsewhere = desktop.is_some() && desktop != Some(ALL_DESKTOPS) && desktop != current;
+            if elsewhere || self.numbers(id, self.atoms._NET_WM_STATE)?.contains(&self.atoms._NET_WM_STATE_HIDDEN) {
+                continue;
+            }
+            let Some(rect) = self.rect(id)? else { continue };
+            if id != active && rect.visible_area(&above) * 2 >= rect.area() {
+                seen.push(id);
+            }
+            above.push(rect);
+        }
+        let mut windows = Vec::new();
+        for id in seen {
+            let Some(app) = self.app(id)? else { continue };
+            if playing.iter().any(|p| p.app == app) {
+                windows.extend(self.window(id)?);
+            }
+        }
+        Ok(windows)
+    }
+
+    /// Where a window is on the desktop that all screens share.
+    fn rect(&self, id: u32) -> Result<Option<Rect>> {
+        let size = self.x.get_geometry(id)?;
+        let place = self.x.translate_coordinates(id, self.root, 0, 0)?;
+        match (size.reply(), place.reply()) {
+            (Ok(s), Ok(p)) => {
+                let (left, top) = (i64::from(p.dst_x), i64::from(p.dst_y));
+                Ok(Some(Rect { left, top, right: left + i64::from(s.width), bottom: top + i64::from(s.height) }))
+            }
+            (Err(x11rb::errors::ReplyError::ConnectionError(e)), _) => Err(e.into()),
+            // It closed in the meantime.
+            _ => Ok(None),
+        }
+    }
+
+    fn app(&self, id: u32) -> Result<Option<String>> {
         let Some(class) = self.text(id, AtomEnum::WM_CLASS.into(), AtomEnum::STRING.into())? else {
             return Ok(None);
         };
+        // Two names separated by zero bytes: the instance, then the class.
+        let app = filter::app_name(class.split('\0').rfind(|s| !s.is_empty()).unwrap_or(""));
+        Ok(Some(app).filter(|a| a != filter::DESKTOP))
+    }
+
+    fn window(&mut self, id: u32) -> Result<Option<Window>> {
+        // The window can close between these calls, which simply gives no text.
+        let Some(app) = self.app(id)? else { return Ok(None) };
         let title = match self.text(id, self.atoms._NET_WM_NAME, self.atoms.UTF8_STRING)? {
             Some(t) => t,
             None => self.text(id, AtomEnum::WM_NAME.into(), AtomEnum::ANY.into())?.unwrap_or_default(),
         };
-        // Two names separated by zero bytes: the instance, then the class.
-        let class = class.split('\0').rfind(|s| !s.is_empty()).unwrap_or("").to_string();
-        let app = filter::app_name(&class);
-        if app == filter::DESKTOP {
-            return Ok(None);
-        }
         let privacy = match app.as_str() {
             "Firefox" => filter::firefox_privacy(&title),
             a if filter::is_chrome_like(a) => self.chrome_privacy(id, &title)?,
@@ -116,13 +166,23 @@ impl Platform {
     }
 
     fn text(&self, window: u32, property: Atom, kind: Atom) -> Result<Option<String>> {
+        let reply = self.property(window, property, kind)?.filter(|r| !r.value.is_empty());
+        Ok(reply.map(|r| String::from_utf8_lossy(&r.value).into_owned()))
+    }
+
+    /// A list of numbers: window ids, desktop numbers or states.
+    fn numbers(&self, window: u32, property: Atom) -> Result<Vec<u32>> {
+        let reply = self.property(window, property, AtomEnum::ANY.into())?;
+        Ok(reply.and_then(|r| Some(r.value32()?.collect())).unwrap_or_default())
+    }
+
+    /// `None` if the window has closed.
+    fn property(&self, window: u32, property: Atom, kind: Atom) -> Result<Option<GetPropertyReply>> {
         if window == 0 {
             return Ok(None);
         }
-        let cookie = self.x.get_property(false, window, property, kind, 0, 1024)?;
-        match cookie.reply() {
-            Ok(r) if r.value.is_empty() => Ok(None),
-            Ok(r) => Ok(Some(String::from_utf8_lossy(&r.value).into_owned())),
+        match self.x.get_property(false, window, property, kind, 0, 1024)?.reply() {
+            Ok(reply) => Ok(Some(reply)),
             Err(x11rb::errors::ReplyError::X11Error(_)) => Ok(None),
             Err(e) => Err(e.into()),
         }
@@ -131,8 +191,8 @@ impl Platform {
     /// Asks once per window and title. The two names may not change at the same
     /// moment, so an unclear answer is checked again a few times.
     fn chrome_privacy(&mut self, window: u32, title: &str) -> Result<Privacy> {
-        let tries = match &self.privacy {
-            Some(c) if c.window == window && c.title == title => {
+        let tries = match self.privacy.get(&window) {
+            Some(c) if c.title == title => {
                 if c.result != Privacy::Unknown || c.tries >= PRIVACY_TRIES {
                     return Ok(c.result);
                 }
@@ -140,8 +200,7 @@ impl Platform {
             }
             _ => 0,
         };
-        let pid = self.x.get_property(false, window, self.atoms._NET_WM_PID, AtomEnum::CARDINAL, 0, 1)?;
-        let pid = pid.reply().ok().and_then(|r| r.value32()?.next()).unwrap_or(0);
+        let pid = self.numbers(window, self.atoms._NET_WM_PID)?.first().copied().unwrap_or(0);
         let result = match self.accessible_names(pid) {
             Ok(names) => filter::chrome_privacy(title, &names),
             Err(_) => {
@@ -149,7 +208,11 @@ impl Platform {
                 Privacy::Unknown
             }
         };
-        self.privacy = Some(PrivacyCheck { window, title: title.to_string(), tries: tries + 1, result });
+        if self.privacy.len() > 50 {
+            // Mostly windows that have closed since.
+            self.privacy.clear();
+        }
+        self.privacy.insert(window, PrivacyCheck { title: title.to_string(), tries: tries + 1, result });
         Ok(result)
     }
 
@@ -241,6 +304,45 @@ where
     Ok(T::try_from(reply.body().deserialize::<OwnedValue>()?)?)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Rect {
+    left: i64,
+    top: i64,
+    right: i64,
+    bottom: i64,
+}
+
+impl Rect {
+    fn area(&self) -> i64 {
+        (self.right - self.left).max(0) * (self.bottom - self.top).max(0)
+    }
+
+    /// How much is left after taking away everything the others cover.
+    fn visible_area(&self, covers: &[Rect]) -> i64 {
+        let mut pieces = vec![*self];
+        for c in covers {
+            pieces = pieces.iter().flat_map(|p| p.without(c)).collect();
+        }
+        pieces.iter().map(Rect::area).sum()
+    }
+
+    /// The parts above, below, left and right of the other one.
+    fn without(&self, c: &Rect) -> Vec<Rect> {
+        let (left, right) = (c.left.max(self.left), c.right.min(self.right));
+        let (top, bottom) = (c.top.max(self.top), c.bottom.min(self.bottom));
+        if left >= right || top >= bottom {
+            return vec![*self];
+        }
+        let parts = [
+            Rect { bottom: top, ..*self },
+            Rect { top: bottom, ..*self },
+            Rect { top, bottom, right: left, ..*self },
+            Rect { top, bottom, left: right, ..*self },
+        ];
+        parts.into_iter().filter(|p| p.area() > 0).collect()
+    }
+}
+
 /// Sets the flag when a media player starts, stops or changes.
 fn watch_players(changed: Arc<AtomicBool>) -> Result<()> {
     let bus = Connection::session()?;
@@ -260,4 +362,24 @@ fn watch_players(changed: Arc<AtomicBool>) -> Result<()> {
         }
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rect(left: i64, top: i64, right: i64, bottom: i64) -> Rect {
+        Rect { left, top, right, bottom }
+    }
+
+    #[test]
+    fn knows_how_much_of_a_window_can_be_seen() {
+        let w = rect(0, 0, 100, 100);
+        assert_eq!(w.visible_area(&[]), 10_000);
+        assert_eq!(w.visible_area(&[rect(100, 0, 200, 100)]), 10_000); // next screen
+        assert_eq!(w.visible_area(&[rect(-10, -10, 110, 110)]), 0);
+        assert_eq!(w.visible_area(&[rect(25, 25, 75, 75)]), 7_500); // a hole in the middle
+        // Overlapping covers count once.
+        assert_eq!(w.visible_area(&[rect(0, 0, 50, 100), rect(25, 0, 75, 100)]), 2_500);
+    }
 }
