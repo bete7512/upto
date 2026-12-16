@@ -93,7 +93,7 @@ flowchart LR
     E --> G[Timeline and insights]
 ```
 
-The plan is a small background service written in Go, with SQLite for storage.
+The plan is a small background service written in Rust, with SQLite for storage.
 The local AI model would run about once a day, not all the time, to label topics
 and music and to write a short summary.
 
