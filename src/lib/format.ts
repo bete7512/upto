@@ -41,6 +41,9 @@ export const STATE_NAMES: Record<State, string> = {
   paused: "Recording paused",
 };
 
+/** Choosing a mood again this soon corrects it. The same as in store.rs. */
+export const MOOD_CORRECTION = 10 * MINUTE;
+
 export const MOODS = ["Low", "Meh", "Okay", "Good", "Great"];
 
 export function mediaName(m: Label): string {

@@ -2,7 +2,7 @@
   import { api, type Day, type Status } from "./api";
   import DayStrip from "./DayStrip.svelte";
   import DeleteButton from "./DeleteButton.svelte";
-  import { MINUTE, MOODS, clock, duration, mediaName } from "./format";
+  import { MINUTE, MOODS, MOOD_CORRECTION, clock, duration, mediaName } from "./format";
 
   let { day, status, isToday, change }: {
     day: Day;
@@ -93,6 +93,9 @@
     ].sort((a, b) => b.at - a.at),
   );
 
+  // The mood that another click would change.
+  const mood = $derived(day.moods.filter((m) => Date.now() - m.at < MOOD_CORRECTION).at(-1));
+
   const media = $derived(day.media.filter((m) => !picked || m.app === picked).sort((a, b) => b.ms - a.ms));
   const longest = $derived(day.apps[0]?.ms ?? 1);
   const APPS = 10;
@@ -105,9 +108,12 @@
     <h2 id="mood">How do you feel?</h2>
     <div role="group" aria-labelledby="mood">
       {#each MOODS as name, i (name)}
-        <button onclick={() => change(() => api.addMood(i + 1))}><strong>{i + 1}</strong> {name}</button>
+        <button aria-pressed={mood?.score === i + 1} onclick={() => change(() => api.addMood(i + 1))}>
+          <strong>{i + 1}</strong> {name}
+        </button>
       {/each}
     </div>
+    <span class="muted" role="status">{mood ? `Saved at ${clock(mood.at)}. Choose another to change it.` : ""}</span>
     {#if status?.playing.length}
       {@const p = status.playing[0]}
       <p class="playing cut" title="{mediaName(p)}{p.artist ? `, ${p.artist}` : ''}">
@@ -136,7 +142,7 @@
         {#each colors as [name, color] (name)}<li><span style:background={color}></span>{name}</li>{/each}
         {#if day.apps.length > colors.size}<li><span style:background="var(--other)"></span>Other apps</li>{/if}
         <li><span style:background="var(--away)"></span>Away</li>
-        {#if day.moods.length}<li><span class="dot"></span>Mood</li>{/if}
+        {#if day.moods.length}<li><span class="dot"></span>Check-in</li>{/if}
       {/if}
     </ul>
   {:else}
@@ -194,9 +200,9 @@
               <span class="num">{duration(e.ms)}</span>
               <DeleteButton what="{e.app} at {clock(e.start)}" ondelete={() => change(() => api.deleteApp(e.app, e.start, e.end))} />
             {:else if r.kind === "mood"}
-              <div>Mood: {r.mood.score}/5, {MOODS[r.mood.score - 1].toLowerCase()}</div>
+              <div>Check-in: {r.mood.score}/5, {MOODS[r.mood.score - 1].toLowerCase()}</div>
               <span></span>
-              <DeleteButton what="mood at {clock(r.at)}" ondelete={() => change(() => api.deleteMood(r.mood.id))} />
+              <DeleteButton what="check-in at {clock(r.at)}" ondelete={() => change(() => api.deleteMood(r.mood.id))} />
             {:else}
               <div class="muted">Computer on</div>
             {/if}
@@ -277,6 +283,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+  .mood [aria-pressed="true"] {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
   .playing {
     margin-left: auto;

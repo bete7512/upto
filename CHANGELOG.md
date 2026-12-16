@@ -13,8 +13,15 @@ All notable changes to Upto are listed here. The format follows
 - Click an app to see only that app: its pages or windows with the time for each,
   and every visit.
 
+### Changed
+
+- "Mood" is now called "Check-in", because it's only what you tell Upto. The command
+  is `upto checkin`; `upto mood` still works.
+
 ### Fixed
 
+- Saying how you feel again within 10 minutes now replaces the last answer, instead
+  of saving every click. The window shows which one is saved.
 - VS Code installed as a snap is no longer called "Code code". Days already
   recorded are corrected too.
 

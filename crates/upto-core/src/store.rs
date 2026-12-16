@@ -90,6 +90,9 @@ impl Event {
     }
 }
 
+/// A mood chosen this soon after another one corrects it.
+pub const MOOD_CORRECTION: i64 = 10 * 60_000;
+
 pub struct Store {
     conn: Connection,
     device_id: String,
@@ -180,13 +183,18 @@ impl Store {
         if known { Ok(()) } else { self.insert(&Event::new(Kind::Boot, at, at)) }
     }
 
+    /// Saves how the user feels. Choosing again soon after corrects the earlier
+    /// choice instead of adding another.
     pub fn add_mood(&self, score: u8, at: i64) -> Result<String> {
         if !(1..=5).contains(&score) {
             bail!("mood goes from 1 (low) to 5 (great)");
         }
         let mut e = Event::new(Kind::Mood, at, at);
         e.extra.score = Some(score);
-        self.insert(&e)?;
+        let tx = self.conn.unchecked_transaction()?;
+        delete_moods(&tx, at)?;
+        insert(&tx, &self.device_id, &e)?;
+        tx.commit()?;
         Ok(e.id)
     }
 
@@ -202,7 +210,14 @@ impl Store {
     }
 
     pub fn delete_mood(&mut self, id: &str) -> Result<()> {
-        self.conn.execute("DELETE FROM events WHERE id = ?1 AND kind = 'mood'", [id])?;
+        let at: Option<i64> = self
+            .conn
+            .query_row("SELECT start_ms FROM events WHERE id = ?1 AND kind = 'mood'", [id], |r| r.get(0))
+            .optional()?;
+        // The day doesn't show the choices this one corrected, so they go too.
+        if let Some(at) = at {
+            delete_moods(&self.conn, at)?;
+        }
         self.flush_deleted()
     }
 
@@ -275,6 +290,15 @@ impl Store {
         )?;
         Ok(())
     }
+}
+
+/// Deletes the mood chosen at this time and those it corrected.
+fn delete_moods(conn: &Connection, at: i64) -> Result<()> {
+    conn.execute(
+        "DELETE FROM events WHERE kind = 'mood' AND start_ms > ?1 AND start_ms <= ?2",
+        [at - MOOD_CORRECTION, at],
+    )?;
+    Ok(())
 }
 
 fn insert(conn: &Connection, device_id: &str, e: &Event) -> Result<()> {
@@ -409,6 +433,23 @@ mod tests {
         s.record_boot(1_002_000).unwrap();
         s.record_boot(9_000_000).unwrap();
         assert_eq!(s.events(0, 10_000_000).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn choosing_a_mood_again_corrects_it() {
+        let (_dir, mut s) = store();
+        let m = 60_000;
+        s.add_mood(2, 0).unwrap();
+        s.add_mood(5, 30 * m).unwrap();
+        s.add_mood(1, 31 * m).unwrap();
+        let id = s.add_mood(4, 32 * m).unwrap();
+        let moods = |s: &Store| -> Vec<_> {
+            s.events(0, 60 * m).unwrap().iter().map(|e| (e.start / m, e.extra.score.unwrap())).collect()
+        };
+        assert_eq!(moods(&s), [(0, 2), (32, 4)]);
+        s.delete_mood(&id).unwrap();
+        s.delete_mood(&id).unwrap();
+        assert_eq!(moods(&s), [(0, 2)]);
     }
 
     #[test]

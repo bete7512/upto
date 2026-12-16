@@ -37,7 +37,8 @@ enum Cmd {
         date: Option<NaiveDate>,
     },
     /// Save how you feel, from 1 (low) to 5 (great)
-    Mood {
+    #[command(alias = "mood")]
+    Checkin {
         #[arg(value_parser = clap::value_parser!(u8).range(1..=5))]
         score: u8,
     },
@@ -69,7 +70,7 @@ fn main() {
     let result = match Cli::parse().command.unwrap_or(Cmd::Today { date: None }) {
         Cmd::Run => run(),
         Cmd::Today { date } => show_day(date.unwrap_or_else(day::today)),
-        Cmd::Mood { score } => save_mood(score),
+        Cmd::Checkin { score } => check_in(score),
         Cmd::Pause => ask(Command::Pause),
         Cmd::Resume => ask(Command::Resume),
         Cmd::Status => ask(Command::Status),
@@ -107,7 +108,7 @@ fn start_at_login(set: Option<Switch>) -> Result<()> {
     Ok(())
 }
 
-fn save_mood(score: u8) -> Result<()> {
+fn check_in(score: u8) -> Result<()> {
     Store::open_default()?.add_mood(score, now_ms())?;
     println!("Saved: {score}/5");
     Ok(())
@@ -234,7 +235,7 @@ fn show_day(date: NaiveDate) -> Result<()> {
     }
     let mut lines: Vec<(i64, String)> = Vec::new();
     lines.extend(d.boots.iter().map(|&t| (t, "Computer on".to_string())));
-    lines.extend(d.moods.iter().map(|m| (m.at, format!("Mood: {}/5", m.score))));
+    lines.extend(d.moods.iter().map(|m| (m.at, format!("Check-in: {}/5", m.score))));
     let shown = d.entries.iter().filter(|e| e.ms >= 60_000);
     lines.extend(shown.clone().map(|e| {
         let title = e.titles.first().map(|t| format!(", {}", t.name)).unwrap_or_default();

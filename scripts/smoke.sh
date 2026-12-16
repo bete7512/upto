@@ -23,12 +23,12 @@ sleep 3
 expect "already recording" run
 expect "Paused" pause
 expect "Recording" resume
-expect "Saved: 4/5" mood 4
+expect "Saved: 4/5" checkin 4
 sleep 2
 expect "Stopped" stop
 wait
 expect "isn't recording" status
-expect "Mood: 4/5" today
+expect "Check-in: 4/5" today
 
 # What happens at login. This changes the user's own login entries, so it only
 # runs on the build servers.

@@ -11,7 +11,7 @@
 Upto is a private, local-first desktop app that turns your computer use into one
 simple timeline: what you opened first, where your time went, what you watched
 and listened to, and how you felt. Over time, it helps you understand your
-habits, focus and mood.
+own habits and focus.
 
 ![A made-up day in Upto](docs/screenshots/day.png)
 
@@ -91,7 +91,7 @@ There is also a command line:
 |---|---|
 | `upto run` | Record until stopped |
 | `upto today` | Show your day (`--date 2026-12-31` for another) |
-| `upto mood 4` | Save how you feel, from 1 to 5 |
+| `upto checkin 4` | Save how you feel, from 1 (low) to 5 (great). Choosing again within 10 minutes replaces it |
 | `upto pause`, `upto resume` | Take a break from recording |
 | `upto status`, `upto stop` | Check or stop the recorder |
 | `upto autostart on`, `upto autostart off` | Choose whether it starts when you log in |
@@ -110,7 +110,7 @@ Your data is one file. To remove everything, stop Upto and delete its folder:
 | Page titles from Firefox | Yes, never from private windows | Yes, never from private windows | Not yet |
 | Music and videos | Yes | Yes | Not yet |
 | Watching a video on another screen than the window in use | Yes | Not yet | Not yet |
-| Mood, timeline, pause, delete | Yes | Yes | Yes |
+| Check-in, timeline, pause, delete | Yes | Yes | Yes |
 | Tried on a real computer | Yes | No | No |
 
 - **Wayland isn't supported yet.** On Ubuntu's login screen, choose "Ubuntu on Xorg".
@@ -129,7 +129,7 @@ matter more:
 - When am I actually focused, and what breaks it?
 - What do I watch and listen to late at night?
 - What do I keep asking AI about?
-- Do my habits change when my mood does?
+- How do my late nights change the next day?
 
 ## What a day could look like
 
@@ -140,14 +140,14 @@ A made-up example:
 09:57  First app: browser, YouTube (22 min)
 10:20  Code editor, project X (1h 45m)
 12:10  AI chat: "Go database bug" (30 min, work)
-15:00  Mood check-in: 4/5
+15:00  Check-in: 4/5
 23:40  Music: 9 songs, mostly sad (48 min)
 
 Focus 4h10 | Entertainment 2h30 | App switches 212
 ```
 
-After a few weeks, it could also show patterns, such as "your mood is usually
-lower the day after you're online past 1am".
+After a few weeks, it could also show patterns, such as "you switch apps twice as
+often the day after you're online past 1am".
 
 ## What it tracks
 
@@ -162,7 +162,7 @@ This is the full plan. The [table above](#what-works-today) shows what's ready.
 | Websites and searches | A small browser extension |
 | AI conversations | The topic, from chat titles or local logs |
 | Chats | Who or which channel, never the messages |
-| Mood | A one-tap check-in, 1 to 5, once or twice a day |
+| How you feel | Only if you say so: an optional one-tap check-in, 1 to 5 |
 | Hosts each app connects to | Network events from the system (later version) |
 
 **No screen recording, screenshots or keylogging.** Upto only reads small text
@@ -242,7 +242,7 @@ flowchart LR
     B[Music and videos] --> D
     C[Browser extension, planned] -.-> D
     D --> E[(Local database)]
-    M[Mood check-in] --> E
+    M[Check-in] --> E
     E --> G[Timeline]
     E -.-> P{Your permissions, planned}
     P -.-> F[Your AI app, through MCP]
@@ -274,11 +274,11 @@ offer the same detail.
 
 ## Roadmap
 
-- [x] **1. Timeline:** startup, lock, apps, idle time, media and mood check-in
+- [x] **1. Timeline:** startup, lock, apps, idle time, media and check-in
 - [ ] **Next:** encryption, and keyboard and mouse counts
 - [ ] **2. Browser extension:** sites, searches, videos and AI chat titles
-- [ ] **3. Insights:** focus and mood patterns, plus AI through MCP or your own API
-  key, with permissions
+- [ ] **3. My Patterns:** focus, late nights, music and where time goes, with labels
+  from an AI you connect and only the data you allow
 - [ ] **4. Network:** which hosts each app connects to
 - [ ] **5. Phone:** Android app that syncs over the local network
 - [ ] **6. Wearables:** heart rate and sleep, through the phone
@@ -298,9 +298,9 @@ exactly how much of it an AI can see.
 ## Feedback wanted
 
 1. Would you use this yourself? What would stop you?
-2. Which part is the most useful: time, focus, music or mood?
+2. Which part is the most useful: time, focus, music or patterns?
 3. Is there anything here you would never want tracked?
-4. Would you do a mood check-in every day?
+4. Would you check in with how you feel every day?
 5. What is missing?
 
 ## License

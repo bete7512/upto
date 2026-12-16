@@ -9,7 +9,7 @@ use chrono::{Days, Local, NaiveDate, TimeZone};
 use serde::Serialize;
 
 use crate::settings::Settings;
-use crate::store::{Event, Kind, Store};
+use crate::store::{Event, Kind, MOOD_CORRECTION, Store};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -152,9 +152,7 @@ pub fn build(date: NaiveDate, events: &[Event], from: i64, to: i64, settings: &S
         totals,
         apps: ranked(entries.iter().map(|e| (e.app.clone(), e.ms))),
         media: media(events, from, to),
-        moods: in_day(Kind::Mood)
-            .filter_map(|e| Some(Mood { id: e.id.clone(), at: e.start, score: e.extra.score? }))
-            .collect(),
+        moods: moods(in_day(Kind::Mood)),
         segments,
         entries,
     }
@@ -325,6 +323,17 @@ fn media(events: &[Event], from: i64, to: i64) -> Vec<MediaItem> {
     items
 }
 
+/// Older versions saved every click, so only the last of a quick series counts.
+fn moods<'a>(events: impl Iterator<Item = &'a Event>) -> Vec<Mood> {
+    let mut out: Vec<Mood> = Vec::new();
+    for e in events {
+        let Some(score) = e.extra.score else { continue };
+        out.pop_if(|last| e.start - last.at < MOOD_CORRECTION);
+        out.push(Mood { id: e.id.clone(), at: e.start, score });
+    }
+    out
+}
+
 /// Total time covered, counting overlapping events once.
 fn union_ms<'a>(events: impl Iterator<Item = &'a Event>, from: i64, to: i64) -> i64 {
     let mut spans: Vec<_> = events.map(|e| (e.start.max(from), e.end.min(to))).collect();
@@ -451,6 +460,18 @@ mod tests {
         assert_eq!(d.entries.len(), 2);
         assert_eq!(d.entries[0].titles[0], Amount { name: "Docs".into(), ms: 10 * M });
         assert_eq!(d.first_app.unwrap().app, "Google Chrome");
+    }
+
+    #[test]
+    fn the_last_of_several_quick_moods_counts() {
+        let mood = |at, score| {
+            let mut e = ev(Kind::Mood, at, at, "", "");
+            e.extra.score = Some(score);
+            e
+        };
+        let d = day(&[mood(0, 1), mood(1, 5), mood(1, 3), mood(60, 4)]);
+        let moods: Vec<_> = d.moods.iter().map(|m| (m.at / M, m.score)).collect();
+        assert_eq!(moods, [(1, 3), (60, 4)]);
     }
 
     #[test]
