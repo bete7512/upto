@@ -39,6 +39,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "copyright": "Copyright © 2026 Upto contributors. MIT License.",
     "externalBin": ["binaries/upto"],
     "macOS": {
       "minimumSystemVersion": "11.0",

@@ -4,6 +4,12 @@ All notable changes to Upto are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Upto now has a license: MIT.
+
 ## [0.1.0] - 2026-12-16
 
 First version.
@@ -21,4 +27,5 @@ First version.
 - Packages for Linux (X11), macOS and Windows. The macOS and Windows versions
   haven't been tried on real computers yet.
 
+[Unreleased]: https://github.com/bete7512/upto/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/bete7512/upto/releases/tag/v0.1.0

@@ -2,6 +2,10 @@
 
 **See what you've really been up to on your computer.**
 
+[![CI](https://github.com/bete7512/upto/actions/workflows/ci.yml/badge.svg)](https://github.com/bete7512/upto/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bete7512/upto)](https://github.com/bete7512/upto/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Upto is a private, local-first desktop app that turns your computer use into one
 simple timeline: what you opened first, where your time went, what you watched
 and listened to, and how you felt. Over time, it helps you understand your
@@ -287,3 +291,7 @@ exactly how much of it an AI can see.
 3. Is there anything here you would never want tracked?
 4. Would you do a mood check-in every day?
 5. What is missing?
+
+## License
+
+[MIT](LICENSE)
