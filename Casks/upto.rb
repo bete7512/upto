@@ -5,9 +5,9 @@
 cask "upto" do
   arch arm: "aarch64", intel: "x64"
 
-  version "0.1.0"
-  sha256 arm:   "62f31d714d6fc24d1e1292e6d7238b5aea57f2d79c3eb14407994baabf632a6d",
-         intel: "f1491139235f9f339ed5a555a79aaf6a91421e48882a39228978362d0c1c98a8"
+  version "0.1.1"
+  sha256 arm:   "1e263c482a5cfd55a8eda7b4b22892a80ebc79188630fa5fc8c3ad679fded273",
+         intel: "2e95a2e562ef8fc5fd8627206d88fe561e5cb85015c85b34e6adb6968de7fcb1"
 
   url "https://github.com/bete7512/upto/releases/download/v#{version}/Upto_#{version}_#{arch}.dmg"
   name "Upto"
@@ -32,6 +32,7 @@ cask "upto" do
   zap trash: [
     "~/Library/Application Support/upto",
     "~/Library/Caches/io.github.bete7512.upto",
+    "~/Library/LaunchAgents/io.github.bete7512.upto.plist",
     "~/Library/WebKit/io.github.bete7512.upto",
   ]
 end
