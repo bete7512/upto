@@ -1,0 +1,15 @@
+[package]
+name = "upto-app"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+upto-core.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+serde.workspace = true
+tauri = { version = "2", features = [] }

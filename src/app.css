@@ -1,0 +1,133 @@
+:root {
+  --bg: #0d141c;
+  --panel: #131d28;
+  --panel-2: #182433;
+  --line: #243244;
+  --text: #e2e8f0;
+  --muted: #8ba0b6;
+  --accent: #2dd4bf;
+  --on-accent: #06231f;
+  --danger: #f87171;
+  /* Chart colors: three apps at most, then gray. */
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --other: #64778c;
+  --away: #33485f;
+  --radius: 10px;
+  color-scheme: dark;
+  font-family: Ubuntu, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --panel-2: #f0f3f7;
+    --line: #dde3ea;
+    --text: #17212b;
+    --muted: #566575;
+    --accent: #0d9488;
+    --on-accent: #ffffff;
+    --danger: #c62828;
+    --c1: #257de0;
+    --c2: #f47230;
+    --c3: #00b894;
+    --other: #8494a5;
+    --away: #cbd5e0;
+    color-scheme: light;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+button.plain {
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+  padding: 2px 6px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

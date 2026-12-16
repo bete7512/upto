@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Nothing but Upto's own commands (src/main.rs). No shell, file system or network plugin, so the page can't run programs, read files or send anything out.",
+  "windows": ["main"],
+  "permissions": []
+}

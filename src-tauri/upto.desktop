@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Upto
+GenericName=Activity Timeline
+Comment={{comment}}
+Categories=Utility;
+Keywords=screen time;activity;time;tracker;mood;habits;
+Exec={{exec}}
+Icon={{icon}}
+StartupWMClass={{exec}}
+Terminal=false

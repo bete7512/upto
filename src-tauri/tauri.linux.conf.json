@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "upto",
+  "bundle": {
+    "targets": ["deb", "rpm"],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "upto.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "upto.desktop"
+      }
+    }
+  }
+}

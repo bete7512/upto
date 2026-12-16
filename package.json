@@ -1,0 +1,27 @@
+{
+  "name": "upto",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build-recorder.mjs --debug && vite",
+    "build": "node scripts/build-recorder.mjs && vite build",
+    "build:web": "vite build",
+    "build:recorder": "node scripts/build-recorder.mjs",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "tauri": "tauri",
+    "version:set": "node scripts/bump-version.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5",
+    "@tauri-apps/cli": "^2",
+    "@tsconfig/svelte": "^5",
+    "svelte": "^5",
+    "svelte-check": "^4",
+    "typescript": "^5.6",
+    "vite": "^6"
+  }
+}
