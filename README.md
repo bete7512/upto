@@ -1,0 +1,124 @@
+# Upto
+
+**See what you've really been up to on your computer.**
+
+Upto is a private, local-first desktop app that turns your computer use into one
+simple timeline: what you opened first, where your time went, what you watched
+and listened to, and how you felt. Over time, it helps you understand your
+habits, focus and mood.
+
+> **Status: idea stage.** Nothing is built yet. This document describes the plan,
+> and feedback is welcome.
+
+## Why
+
+Most of us spend hours a day on a computer and can't say where the time went.
+Screen time apps answer "how many hours in Chrome?", but not the questions that
+matter more:
+
+- What do I do first when I open my computer?
+- When am I actually focused, and what breaks it?
+- What do I watch and listen to late at night?
+- What do I keep asking AI about?
+- Do my habits change when my mood does?
+
+## What a day could look like
+
+A made-up example:
+
+```text
+09:55  Computer on
+09:57  First app: browser, YouTube (22 min)
+10:20  Code editor, project X (1h 45m)
+12:10  AI chat: "Go database bug" (30 min, work)
+15:00  Mood check-in: 4/5
+23:40  Music: 9 songs, mostly sad (48 min)
+
+Focus 4h10 | Entertainment 2h30 | App switches 212
+```
+
+After a few weeks, it could also show patterns, such as "your mood is usually
+lower the day after you're online past 1am".
+
+## What it tracks
+
+| What | How |
+|---|---|
+| Computer on, lock and unlock | System events |
+| Time per app | The focused window, with idle time left out |
+| Music and videos | Title and artist from the media player |
+| Websites and searches | A small browser extension |
+| AI conversations | The topic, from chat titles or local logs |
+| Chats | Who or which channel, never the messages |
+| Mood | A one-tap check-in, 1 to 5, once or twice a day |
+| Hosts each app connects to | Network events from the system (later version) |
+
+**No screen recording, screenshots or keylogging.** Upto only reads small text
+events, so it should stay light. The target is under 50 MB of memory and a few
+MB of storage per month.
+
+## Privacy
+
+This data is very personal, so privacy is part of the design:
+
+- **Local only.** No account and no cloud. Analysis runs on your own computer.
+- **Encrypted** on disk.
+- **Less is better.** Message contents are never stored. For sensitive
+  categories, such as adult sites, only the category and duration are saved.
+- **You're in control.** Pause at any time, exclude any app or site, delete any
+  entry, and have old data removed automatically.
+- **Never hidden.** Upto is always visible while it runs. It's for understanding
+  yourself, not for watching someone else.
+
+## What it can't know
+
+- **Mood can't be read from activity alone.** Sad music doesn't always mean you
+  feel sad. That's why there is a check-in, and why Upto shows patterns, not
+  conclusions.
+- **Labels can be wrong**, especially for lesser-known songs. You can correct
+  them.
+- **It isn't a medical tool** and doesn't diagnose anything.
+
+## How it would work
+
+```mermaid
+flowchart LR
+    A[Apps and idle time] --> D[Upto background service]
+    B[Music and videos] --> D
+    C[Browser extension] --> D
+    M[Mood check-in] --> D
+    D --> E[(Encrypted local database)]
+    E --> F[Daily analysis by a local AI model]
+    F --> E
+    E --> G[Timeline and insights]
+```
+
+The plan is a small background service written in Go, with SQLite for storage.
+The local AI model would run about once a day, not all the time, to label topics
+and music and to write a short summary.
+
+The first version targets Ubuntu with GNOME on X11. Wayland doesn't let apps see
+the active window, so support for it would come later through a GNOME extension.
+
+## Roadmap
+
+- [ ] **1. Timeline:** startup, lock, apps, idle time, media and mood check-in
+- [ ] **2. Browser extension:** sites, searches, videos and AI chat titles
+- [ ] **3. Daily analysis:** topics, music mood, focus and a written summary
+- [ ] **4. Network:** which hosts each app connects to
+- [ ] **5. Maybe later:** limits and blocking, Wayland, other systems
+
+## How is this different?
+
+[ActivityWatch](https://activitywatch.net) is a good open source tool for app and
+browser time, and [OpenSnitch](https://github.com/evilsocket/opensnitch) is a good
+per-app firewall for Linux. Upto's goal is to bring apps, media, AI topics and
+mood together, and explain what they say about your habits.
+
+## Feedback wanted
+
+1. Would you use this yourself? What would stop you?
+2. Which part is the most useful: time, focus, music or mood?
+3. Is there anything here you would never want tracked?
+4. Would you do a mood check-in every day?
+5. What is missing?
