@@ -100,13 +100,28 @@ and music and to write a short summary.
 The first version targets Ubuntu with GNOME on X11. Wayland doesn't let apps see
 the active window, so support for it would come later through a GNOME extension.
 
+## Later: your phone too
+
+Your computer is only half of the story, so a later version would add a phone
+app and show both devices in one timeline.
+
+1. **Pair once** by scanning a QR code shown on the desktop.
+2. **The phone keeps its own log** while you're away from home.
+3. **It syncs directly** to your computer when both are on the same network,
+   encrypted, with no cloud in between. Only paired devices can connect.
+
+Android would come first, because it lets an app read time per app and what is
+playing, once you give permission. iPhone is much more restricted and may never
+offer the same detail.
+
 ## Roadmap
 
 - [ ] **1. Timeline:** startup, lock, apps, idle time, media and mood check-in
 - [ ] **2. Browser extension:** sites, searches, videos and AI chat titles
 - [ ] **3. Daily analysis:** topics, music mood, focus and a written summary
 - [ ] **4. Network:** which hosts each app connects to
-- [ ] **5. Maybe later:** limits and blocking, Wayland, other systems
+- [ ] **5. Phone:** Android app that syncs over the local network
+- [ ] **6. Maybe later:** limits and blocking, Wayland, other systems
 
 ## How is this different?
 
