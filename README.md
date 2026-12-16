@@ -46,6 +46,7 @@ lower the day after you're online past 1am".
 |---|---|
 | Computer on, lock and unlock | System events |
 | Time per app | The focused window, with idle time left out |
+| Keyboard and mouse activity | How much you type, click and scroll, never which keys |
 | Music and videos | Title and artist from the media player |
 | Websites and searches | A small browser extension |
 | AI conversations | The topic, from chat titles or local logs |
@@ -56,6 +57,18 @@ lower the day after you're online past 1am".
 **No screen recording, screenshots or keylogging.** Upto only reads small text
 events, so it should stay light. The target is under 50 MB of memory and a few
 MB of storage per month.
+
+### When does time count?
+
+Leaving the screen open doesn't count as using it:
+
+- **Active:** you're typing, clicking or scrolling.
+- **Watching:** no input, but a video is playing in the window you're on.
+- **Away:** no input for 3 minutes and no video playing. Away time starts from
+  your last input, so those 3 minutes aren't counted either.
+
+If a video keeps playing for an hour with no input, Upto marks the time after
+that as "maybe away", in case you fell asleep. You could change both limits.
 
 ## Privacy
 
