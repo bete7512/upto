@@ -74,7 +74,8 @@ that as "maybe away", in case you fell asleep. You could change both limits.
 
 This data is very personal, so privacy is part of the design:
 
-- **Local only.** No account and no cloud. Analysis runs on your own computer.
+- **Local by default.** No account and no cloud. Nothing leaves your computer
+  unless you connect an AI app and choose what it can see.
 - **Encrypted** on disk.
 - **Less is better.** Message contents are never stored. For sensitive
   categories, such as adult sites, only the category and duration are saved.
@@ -82,6 +83,29 @@ This data is very personal, so privacy is part of the design:
   entry, and have old data removed automatically.
 - **Never hidden.** Upto is always visible while it runs. It's for understanding
   yourself, not for watching someone else.
+
+## Choosing what AI can see
+
+Upto would include a small local MCP server, a standard way for AI apps such as
+Claude to ask other programs for data. You could then ask "how was my week?" in
+the AI app you already use.
+
+Everything starts **off**. You choose a level for each kind of data:
+
+| Level | What the AI gets | Example for music |
+|---|---|---|
+| Off | Nothing, and it isn't told the data exists | |
+| Totals | Only sums and averages | "Music: 48 min" |
+| Details | Single entries | "Song X, 23:40" |
+
+- **Upto enforces the choice, not the AI.** Blocked data is never sent.
+- **Time limit:** for example, only the last 7 days.
+- **Access log:** see what was read and when, and disconnect at any time.
+- **Sensitive categories** can never go above totals.
+
+The server runs on your computer, but whatever it returns goes to the AI you
+connect. With an online AI, that data leaves your computer. With a local model,
+it doesn't.
 
 ## What it can't know
 
@@ -101,14 +125,14 @@ flowchart LR
     C[Browser extension] --> D
     M[Mood check-in] --> D
     D --> E[(Encrypted local database)]
-    E --> F[Daily analysis by a local AI model]
-    F --> E
-    E --> G[Timeline and insights]
+    E --> G[Timeline and patterns]
+    E --> P{Your permissions}
+    P --> F[Your AI app, through MCP]
 ```
 
 The plan is a small background service written in Rust, with SQLite for storage.
-The local AI model would run about once a day, not all the time, to label topics
-and music and to write a short summary.
+Time, focus and mood patterns are calculated on your computer and work without
+any AI. Connecting an AI app adds topics, music mood and written summaries.
 
 The first version targets Ubuntu with GNOME on X11. Wayland doesn't let apps see
 the active window, so support for it would come later through a GNOME extension.
@@ -131,17 +155,24 @@ offer the same detail.
 
 - [ ] **1. Timeline:** startup, lock, apps, idle time, media and mood check-in
 - [ ] **2. Browser extension:** sites, searches, videos and AI chat titles
-- [ ] **3. Daily analysis:** topics, music mood, focus and a written summary
+- [ ] **3. Insights:** focus and mood patterns, and the MCP server with permissions
 - [ ] **4. Network:** which hosts each app connects to
 - [ ] **5. Phone:** Android app that syncs over the local network
-- [ ] **6. Maybe later:** limits and blocking, Wayland, other systems
+- [ ] **6. Wearables:** heart rate and sleep, through the phone
+- [ ] **7. Maybe later:** limits and blocking, Wayland, other systems
 
 ## How is this different?
 
-[ActivityWatch](https://activitywatch.net) is a good open source tool for app and
-browser time, and [OpenSnitch](https://github.com/evilsocket/opensnitch) is a good
-per-app firewall for Linux. Upto's goal is to bring apps, media, AI topics and
-mood together, and explain what they say about your habits.
+- [ActivityWatch](https://activitywatch.net) is a mature open source tracker for
+  apps, websites and idle time, with Android support, sync and add-ons for media,
+  input counts and more. It shows what you did.
+- [Synheart](https://synheart.ai) focuses on body and attention signals, such as
+  heart rate and typing patterns, on phones and wearables.
+- [OpenSnitch](https://github.com/evilsocket/opensnitch) is a per-app firewall for
+  Linux.
+
+Upto's goal is to connect what you did with how you felt, and to let you decide
+exactly how much of it an AI can see.
 
 ## Feedback wanted
 
