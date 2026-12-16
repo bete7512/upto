@@ -198,9 +198,10 @@ mod desktop {
         let mut events = EventLoopBuilder::<Update>::with_user_event().build();
         #[cfg(target_os = "macos")]
         {
-            // No Dock icon.
+            // No Dock icon, and don't take the focus from the app in use.
             use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
             events.set_activation_policy(ActivationPolicy::Accessory);
+            events.set_activate_ignoring_other_apps(false);
         }
         let tray = Tray(events.create_proxy());
         let proxy = events.create_proxy();
