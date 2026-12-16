@@ -22,7 +22,6 @@ const APP_NAMES: &[(&str, &str)] = &[
     ("chromium-browser", "Chromium"),
     ("firefox", "Firefox"),
     ("mozilla firefox", "Firefox"),
-    ("firefox_firefox", "Firefox"),
     ("navigator", "Firefox"),
     ("brave-browser", "Brave"),
     ("microsoft-edge", "Microsoft Edge"),
@@ -101,6 +100,8 @@ pub struct Label {
 pub fn app_name(raw: &str) -> String {
     let raw = raw.trim();
     let raw = raw.strip_suffix(".exe").unwrap_or(raw);
+    // Some snaps say their name twice: "code_code".
+    let raw = raw.split_once('_').filter(|(a, b)| a == b).map_or(raw, |(a, _)| a);
     let key = raw.to_lowercase();
     if let Some((_, name)) = APP_NAMES.iter().find(|(k, _)| *k == key) {
         return (*name).to_string();
@@ -292,6 +293,8 @@ mod tests {
         assert_eq!(app_name("Chrome"), "Google Chrome");
         assert_eq!(app_name("org.gnome.Calculator"), "Calculator");
         assert_eq!(app_name("some-app"), "Some app");
+        assert_eq!(app_name("code_code"), "VS Code");
+        assert_eq!(app_name("firefox_firefox"), "Firefox");
         assert_eq!(app_name(""), "Unknown app");
     }
 

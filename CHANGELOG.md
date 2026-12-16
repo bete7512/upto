@@ -6,6 +6,18 @@ All notable changes to Upto are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-16
+
+### Added
+
+- Click an app to see only that app: its pages or windows with the time for each,
+  and every visit.
+
+### Fixed
+
+- VS Code installed as a snap is no longer called "Code code". Days already
+  recorded are corrected too.
+
 ## [0.1.1] - 2026-12-16
 
 ### Added
@@ -41,6 +53,7 @@ First version.
 - Packages for Linux (X11), macOS and Windows. The macOS and Windows versions
   haven't been tried on real computers yet.
 
-[Unreleased]: https://github.com/bete7512/upto/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/bete7512/upto/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/bete7512/upto/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/bete7512/upto/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/bete7512/upto/releases/tag/v0.1.0

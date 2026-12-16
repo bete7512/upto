@@ -1,3 +1,5 @@
+<img src="src-tauri/icons/icon.svg" width="104" alt="The Upto logo: a teal ring around a dot">
+
 # Upto
 
 **See what you've really been up to on your computer.**
@@ -77,6 +79,11 @@ with Pause and Quit. You can close the window and recording continues.
 
 After a restart, Upto records again only if you turn on **Start when I log in** in
 Settings. It's off until you do. A pause lasts until you resume or Upto restarts.
+
+To look at one app, click its name. For a browser, you see every page you had open and for
+how long.
+
+![Only Google Chrome, on the same made-up day](docs/screenshots/app.png)
 
 There is also a command line:
 

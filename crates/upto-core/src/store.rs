@@ -336,6 +336,12 @@ fn migrate(conn: &mut Connection) -> Result<String> {
         tx.execute("INSERT INTO meta VALUES ('device_id', ?1)", [Uuid::new_v4().to_string()])?;
         tx.pragma_update(None, "user_version", 1)?;
     }
+    // Up to 0.1.1, VS Code installed as a snap was saved under this name.
+    tx.execute("UPDATE events SET app = 'VS Code' WHERE app = 'Code code'", [])?;
+    tx.execute(
+        r#"UPDATE meta SET value = replace(value, '"Code code"', '"VS Code"') WHERE key = 'settings'"#,
+        [],
+    )?;
     let id = tx.query_row("SELECT value FROM meta WHERE key = 'device_id'", [], |r| r.get(0))?;
     tx.commit()?;
     Ok(id)
@@ -370,6 +376,17 @@ mod tests {
             let f = f.unwrap();
             assert_eq!(f.metadata().unwrap().permissions().mode() & 0o777, 0o600, "{:?}", f.path());
         }
+    }
+
+    #[test]
+    fn corrects_an_old_app_name() {
+        let (dir, s) = store();
+        s.insert(&focus("Code code", "main.rs", 0, 5)).unwrap();
+        s.save_settings(&Settings { private_apps: vec!["Code code".into()], ..Settings::default() }).unwrap();
+        drop(s);
+        let s = Store::open(&dir.path().join("data")).unwrap();
+        assert_eq!(s.events(0, 10).unwrap()[0].app.as_deref(), Some("VS Code"));
+        assert_eq!(s.settings().unwrap().private_apps, ["VS Code"]);
     }
 
     #[test]

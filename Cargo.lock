@@ -4017,7 +4017,7 @@ checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 
 [[package]]
 name = "upto-app"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4029,7 +4029,7 @@ dependencies = [
 
 [[package]]
 name = "upto-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "auto-launch",
@@ -4045,7 +4045,7 @@ dependencies = [
 
 [[package]]
 name = "upto-recorder"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",

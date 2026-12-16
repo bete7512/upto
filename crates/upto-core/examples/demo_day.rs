@@ -35,7 +35,9 @@ fn main() -> Result<()> {
         (10, 42, 12, 10, "VS Code", "timeline.rs - garden-planner"),
         (12, 10, 12, 11, "Files", "Downloads"),
         (12, 11, 12, 30, "Terminal", "cargo test"),
-        (13, 20, 13, 52, "Google Chrome", "Inbox"),
+        (13, 20, 13, 31, "Google Chrome", "Inbox"),
+        (13, 31, 13, 46, "Google Chrome", "rust - How to merge overlapping intervals"),
+        (13, 46, 13, 52, "Google Chrome", "Drip irrigation basics"),
         (13, 52, 15, 35, "VS Code", "sync.rs - garden-planner"),
         (15, 35, 15, 50, "Telegram", "Book club"),
         (15, 50, 16, 30, "Document Viewer", "irrigation-manual.pdf"),
@@ -50,7 +52,7 @@ fn main() -> Result<()> {
     add(Kind::Idle, at(14, 40), at(14, 49), "", "", "")?;
     add(Kind::Sleep, at(17, 40), at(19, 30), "", "", "")?;
     add(Kind::Idle, at(19, 33), at(20, 25), "", "", "")?;
-    add(Kind::Video, at(19, 31), at(21, 4), "", "", "")?;
+    add(Kind::Video, at(19, 31), at(21, 4), "Google Chrome", "Deep sea documentary - YouTube", "")?;
 
     add(Kind::Media, at(8, 55), at(9, 15), "Google Chrome", "Morning news roundup", "Example News")?;
     add(Kind::Media, at(9, 30), at(10, 28), "Spotify", "Rainy Window", "The Sample Band")?;

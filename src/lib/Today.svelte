@@ -13,6 +13,16 @@
   } = $props();
 
   let showShort = $state(false);
+  let showAllApps = $state(false);
+  let showAllPages = $state(false);
+  /** The one app being looked at, or null for all. Stays when the day changes. */
+  let picked = $state<string | null>(null);
+
+  function pick(app: string | null) {
+    picked = app;
+    showAllPages = false;
+    window.scrollTo({ top: 0 });
+  }
 
   // An app keeps its color while this day is open, even when its rank changes.
   const SLOTS = ["var(--c1)", "var(--c2)", "var(--c3)"];
@@ -29,15 +39,46 @@
     return next;
   });
 
-  const tiles = $derived([
-    { name: "Active", ms: day.totals.active_ms },
-    { name: "Watching", ms: day.totals.watching_ms },
-    { name: "Away", ms: day.totals.away_ms + day.totals.maybe_away_ms },
-    { name: "Music and video", ms: day.totals.media_ms },
-  ]);
+  const entries = $derived(picked ? day.entries.filter((e) => e.app === picked) : day.entries);
+  const total = $derived(entries.reduce((sum, e) => sum + e.ms, 0));
 
-  const visible = $derived(day.entries.filter((e) => showShort || e.ms >= MINUTE));
-  const short = $derived(day.entries.filter((e) => e.ms < MINUTE).length);
+  const tiles = $derived(
+    picked
+      ? [
+          { name: "Showing only", value: picked },
+          { name: "Time", value: duration(total) },
+          { name: "Visits", value: String(entries.length) },
+          ...(entries.length
+            ? [
+                { name: "First used", value: clock(entries[0].start) },
+                { name: "Last used", value: clock(entries[entries.length - 1].end) },
+              ]
+            : []),
+        ]
+      : [
+          { name: "Active", value: duration(day.totals.active_ms) },
+          { name: "Watching", value: duration(day.totals.watching_ms) },
+          { name: "Away", value: duration(day.totals.away_ms + day.totals.maybe_away_ms) },
+          { name: "Music and video", value: duration(day.totals.media_ms) },
+          ...(day.first_app ? [{ name: "First app", value: day.first_app.app }] : []),
+        ],
+  );
+
+  // Every page or window of the picked app, added up over the day.
+  const pages = $derived.by(() => {
+    if (!picked) return [];
+    const sums = new Map<string, number>();
+    for (const e of entries) for (const t of e.titles) sums.set(t.name, (sums.get(t.name) ?? 0) + t.ms);
+    const list = [...sums].map(([name, ms]) => ({ name, ms }));
+    const unnamed = total - list.reduce((sum, p) => sum + p.ms, 0);
+    if (list.length && unnamed >= 1000) list.push({ name: "", ms: unnamed });
+    return list.filter((p) => p.ms >= 1000).sort((a, b) => b.ms - a.ms);
+  });
+  const PAGES = 12;
+
+  const anyLong = $derived(entries.some((e) => e.ms >= MINUTE));
+  const visible = $derived(entries.filter((e) => showShort || !anyLong || e.ms >= MINUTE));
+  const short = $derived(anyLong ? entries.filter((e) => e.ms < MINUTE).length : 0);
 
   type Row =
     | { at: number; kind: "entry"; entry: Day["entries"][number] }
@@ -47,14 +88,17 @@
   const rows = $derived(
     [
       ...visible.map((entry): Row => ({ at: entry.start, kind: "entry", entry })),
-      ...day.moods.map((mood): Row => ({ at: mood.at, kind: "mood", mood })),
-      ...day.boots.map((at): Row => ({ at, kind: "boot" })),
+      ...(picked ? [] : day.moods).map((mood): Row => ({ at: mood.at, kind: "mood", mood })),
+      ...(picked ? [] : day.boots).map((at): Row => ({ at, kind: "boot" })),
     ].sort((a, b) => b.at - a.at),
   );
 
-  const media = $derived([...day.media].sort((a, b) => b.ms - a.ms));
+  const media = $derived(day.media.filter((m) => !picked || m.app === picked).sort((a, b) => b.ms - a.ms));
   const longest = $derived(day.apps[0]?.ms ?? 1);
+  const APPS = 10;
 </script>
+
+<svelte:window onkeydown={(e) => e.key === "Escape" && picked && pick(null)} />
 
 {#if isToday}
   <section class="card mood">
@@ -74,21 +118,26 @@
 {/if}
 
 <section class="card overview">
-  <dl>
-    {#each tiles as t (t.name)}
-      <div><dt class="muted">{t.name}</dt><dd>{duration(t.ms)}</dd></div>
-    {/each}
-    {#if day.first_app}
-      <div><dt class="muted">First app</dt><dd class="cut" title={day.first_app.app}>{day.first_app.app}</dd></div>
-    {/if}
-  </dl>
+  <div class="top">
+    <dl>
+      {#each tiles as t (t.name)}
+        <div><dt class="muted">{t.name}</dt><dd class="cut" title={t.value}>{t.value}</dd></div>
+      {/each}
+    </dl>
+    {#if picked}<button onclick={() => pick(null)}>Show all apps</button>{/if}
+  </div>
   {#if day.segments.length}
-    <DayStrip {day} {colors} now={Date.now()} />
+    <DayStrip {day} {colors} now={Date.now()} only={picked} />
     <ul class="legend muted">
-      {#each colors as [name, color] (name)}<li><span style:background={color}></span>{name}</li>{/each}
-      {#if day.apps.length > colors.size}<li><span style:background="var(--other)"></span>Other apps</li>{/if}
-      <li><span style:background="var(--away)"></span>Away</li>
-      {#if day.moods.length}<li><span class="dot"></span>Mood</li>{/if}
+      {#if picked}
+        <li><span style:background={colors.get(picked) ?? "var(--other)"}></span>{picked}</li>
+        <li><span style:background="var(--away)"></span>Everything else, dimmed</li>
+      {:else}
+        {#each colors as [name, color] (name)}<li><span style:background={color}></span>{name}</li>{/each}
+        {#if day.apps.length > colors.size}<li><span style:background="var(--other)"></span>Other apps</li>{/if}
+        <li><span style:background="var(--away)"></span>Away</li>
+        {#if day.moods.length}<li><span class="dot"></span>Mood</li>{/if}
+      {/if}
     </ul>
   {:else}
     <p class="muted empty">Nothing recorded {isToday ? "yet today" : "on this day"}.</p>
@@ -96,73 +145,119 @@
 </section>
 
 <div class="columns">
-  <section class="card">
-    <h2>Timeline</h2>
-    <ul class="timeline">
-      {#each rows as r (r.kind + r.at)}
-        <li>
-          <span class="num muted">{clock(r.at)}</span>
-          {#if r.kind === "entry"}
-            {@const e = r.entry}
-            <div class="cut">
-              {e.app}
-              {#if e.titles.length}
-                <div class="muted cut" title={e.titles.slice(0, 12).map((t) => `${duration(t.ms)}  ${t.name}`).join("\n")}>
-                  {e.titles[0].name}{e.titles.length > 1 ? ` and ${e.titles.length - 1} more` : ""}
+  <div class="side">
+    {#if picked && pages.length}
+      <section class="card">
+        <h2>Opened in {picked}</h2>
+        <ul class="bars">
+          {#each showAllPages ? pages : pages.slice(0, PAGES) as p (p.name)}
+            <li>
+              <span class="cut" class:muted={!p.name} title={p.name}>{p.name || "Title not saved"}</span>
+              <span class="num">{duration(p.ms)}</span>
+              <i style:width="{Math.max(1, (p.ms / pages[0].ms) * 100)}%" style:background={colors.get(picked) ?? "var(--other)"}></i>
+            </li>
+          {/each}
+        </ul>
+        {#if pages.length > PAGES}
+          <button class="plain" onclick={() => (showAllPages = !showAllPages)}>
+            {showAllPages ? "Show fewer" : `Show ${pages.length - PAGES} more`}
+          </button>
+        {/if}
+      </section>
+    {/if}
+    <section class="card">
+      <h2>{picked ? "Visits" : "Timeline"}</h2>
+      <ul class="timeline">
+        {#each rows as r (r.kind + r.at)}
+          <li>
+            <span class="num muted">{clock(r.at)}</span>
+            {#if r.kind === "entry"}
+              {@const e = r.entry}
+              {#if picked}
+                <ul class="titles">
+                  {#each e.titles.filter((t) => t.ms >= 1000 || e.titles.length === 1) as t (t.name)}
+                    <li><span class="cut" title={t.name}>{t.name}</span>{#if e.titles.length > 1}<span class="num muted">{duration(t.ms)}</span>{/if}</li>
+                  {:else}
+                    <li class="muted">Title not saved</li>
+                  {/each}
+                </ul>
+              {:else}
+                <div class="cut">
+                  <button class="app" title="Show only {e.app}" onclick={() => pick(e.app)}>{e.app}</button>
+                  {#if e.titles.length}
+                    <div class="muted cut" title={e.titles.slice(0, 12).map((t) => `${duration(t.ms)}  ${t.name}`).join("\n")}>
+                      {e.titles[0].name}{e.titles.length > 1 ? ` and ${e.titles.length - 1} more` : ""}
+                    </div>
+                  {/if}
                 </div>
               {/if}
-            </div>
-            <span class="num">{duration(e.ms)}</span>
-            <DeleteButton what="{e.app} at {clock(e.start)}" ondelete={() => change(() => api.deleteApp(e.app, e.start, e.end))} />
-          {:else if r.kind === "mood"}
-            <div>Mood: {r.mood.score}/5, {MOODS[r.mood.score - 1].toLowerCase()}</div>
-            <span></span>
-            <DeleteButton what="mood at {clock(r.at)}" ondelete={() => change(() => api.deleteMood(r.mood.id))} />
-          {:else}
-            <div class="muted">Computer on</div>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-    {#if short}
-      <button class="plain" onclick={() => (showShort = !showShort)}>
-        {showShort ? "Hide" : "Show"} {short} {short === 1 ? "visit" : "visits"} under a minute
-      </button>
-    {/if}
-  </section>
+              <span class="num">{duration(e.ms)}</span>
+              <DeleteButton what="{e.app} at {clock(e.start)}" ondelete={() => change(() => api.deleteApp(e.app, e.start, e.end))} />
+            {:else if r.kind === "mood"}
+              <div>Mood: {r.mood.score}/5, {MOODS[r.mood.score - 1].toLowerCase()}</div>
+              <span></span>
+              <DeleteButton what="mood at {clock(r.at)}" ondelete={() => change(() => api.deleteMood(r.mood.id))} />
+            {:else}
+              <div class="muted">Computer on</div>
+            {/if}
+          </li>
+        {:else}
+          {#if picked}<li class="none muted">{picked} wasn't used {isToday ? "yet today" : "on this day"}.</li>{/if}
+        {/each}
+      </ul>
+      {#if short}
+        <button class="plain" onclick={() => (showShort = !showShort)}>
+          {showShort ? "Hide" : "Show"} {short} {short === 1 ? "visit" : "visits"} under a minute
+        </button>
+      {/if}
+    </section>
+  </div>
 
   <div class="side">
     <section class="card">
-      <h2>Apps</h2>
-      <ul class="apps">
-        {#each day.apps.slice(0, 10) as a (a.name)}
+      <h2>Apps <span class="hint muted">Click one to see only that</span></h2>
+      <ul class="bars apps">
+        {#each showAllApps ? day.apps : day.apps.slice(0, APPS) as a (a.name)}
           <li>
-            <span class="cut" title={a.name}>{a.name}</span>
-            <span class="num">{duration(a.ms)}</span>
-            <div style:width="{Math.max(1, (a.ms / longest) * 100)}%" style:background={colors.get(a.name) ?? "var(--other)"}></div>
+            <button
+              title={picked === a.name ? "Show all apps" : `Show only ${a.name}`}
+              aria-pressed={picked === a.name}
+              onclick={() => pick(picked === a.name ? null : a.name)}
+            >
+              <span class="cut">{a.name}</span>
+              <span class="num">{duration(a.ms)}</span>
+              <i style:width="{Math.max(1, (a.ms / longest) * 100)}%" style:background={colors.get(a.name) ?? "var(--other)"}></i>
+            </button>
           </li>
         {:else}
           <li class="muted">No apps yet.</li>
         {/each}
       </ul>
+      {#if day.apps.length > APPS}
+        <button class="plain" onclick={() => (showAllApps = !showAllApps)}>
+          {showAllApps ? "Show fewer" : `Show ${day.apps.length - APPS} more`}
+        </button>
+      {/if}
     </section>
-    <section class="card">
-      <h2>Listened and watched</h2>
-      <ul class="media">
-        {#each media as m (`${m.app}|${m.title}|${m.artist}|${m.category}`)}
-          <li>
-            <div class="cut" title={mediaName(m)}>
-              {mediaName(m)}
-              <div class="muted cut">{[m.artist, m.app].filter(Boolean).join(", ")}</div>
-            </div>
-            <span class="num">{duration(m.ms)}</span>
-            <DeleteButton what={mediaName(m)} ondelete={() => change(() => api.deleteMedia(m, day.from, day.to))} />
-          </li>
-        {:else}
-          <li class="muted">Nothing played.</li>
-        {/each}
-      </ul>
-    </section>
+    {#if !picked || media.length}
+      <section class="card">
+        <h2>Listened and watched</h2>
+        <ul class="media">
+          {#each media as m (`${m.app}|${m.title}|${m.artist}|${m.category}`)}
+            <li>
+              <div class="cut" title={mediaName(m)}>
+                {mediaName(m)}
+                <div class="muted cut">{[m.artist, m.app].filter(Boolean).join(", ")}</div>
+              </div>
+              <span class="num">{duration(m.ms)}</span>
+              <DeleteButton what={mediaName(m)} ondelete={() => change(() => api.deleteMedia(m, day.from, day.to))} />
+            </li>
+          {:else}
+            <li class="muted">Nothing played.</li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
   </div>
 </div>
 
@@ -259,18 +354,64 @@
   .media li > :global(button) {
     justify-self: end;
   }
-  .apps {
+  .timeline .none {
+    display: block;
+  }
+  .app {
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 3px;
+  }
+  .app:hover {
+    text-decoration: underline;
+  }
+  .titles li {
+    display: flex;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 1px 0;
+    border: 0;
+  }
+  .bars {
     margin-top: 8px;
   }
-  .apps li {
+  .bars li:not(:has(button)),
+  .bars button {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px 10px;
     padding: 5px 0;
   }
-  .apps div {
+  .bars button {
+    width: calc(100% + 16px);
+    margin: 0 -8px;
+    padding: 5px 8px;
+    text-align: left;
+    background: none;
+    border: 0;
+  }
+  .bars button:hover,
+  .bars button[aria-pressed="true"] {
+    background: var(--panel-2);
+  }
+  .bars i {
     grid-column: 1 / -1;
     height: 8px;
     border-radius: 0 4px 4px 0;
+  }
+  .hint {
+    margin-left: 6px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .top button {
+    flex: none;
   }
 </style>

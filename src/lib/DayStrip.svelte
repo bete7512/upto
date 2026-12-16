@@ -2,7 +2,13 @@
   import type { Day, Segment } from "./api";
   import { HOUR, STATE_NAMES, clock, duration } from "./format";
 
-  let { day, colors, now }: { day: Day; colors: Map<string, string>; now: number } = $props();
+  let { day, colors, now, only }: {
+    day: Day;
+    colors: Map<string, string>;
+    now: number;
+    /** Dims everything but this app. */
+    only: string | null;
+  } = $props();
 
   type Block = Segment & { left: number; width: number };
   let hover = $state<{ block: Block; x: number } | null>(null);
@@ -74,12 +80,13 @@
     {#each blocks as b (b.start)}
       <span
         class:lit={hover?.block === b}
+        class:dim={only && !(used(b) && b.app === only)}
         style:left="{b.left}%"
         style:width="max(1px, calc({b.width}% - 1px))"
         style:background={color(b)}
       ></span>
     {/each}
-    {#each day.moods as m (m.id)}
+    {#each only ? [] : day.moods as m (m.id)}
       {#if m.at >= range.start && m.at <= range.end}<i style:left="{x(m.at)}%"></i>{/if}
     {/each}
   </div>
@@ -116,6 +123,9 @@
   }
   .strip .lit {
     filter: brightness(1.25);
+  }
+  .strip .dim {
+    opacity: 0.16;
   }
   .strip i {
     position: absolute;
