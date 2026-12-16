@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to Upto are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0]
+
+First version.
+
+### Added
+
+- A recorder that notes the app and window in use, time without keyboard or
+  mouse, the lock screen, sleep, computer starts, and what is playing. It only
+  runs when you start it, and shows an icon while it does.
+- A window with your day: a timeline, time per app, what you listened to and
+  watched, and a mood check-in. Any entry can be deleted.
+- Active, watching and away time, with limits you can change.
+- Pause, private apps, and no titles from private browser windows.
+- Commands: `upto run`, `today`, `mood`, `pause`, `resume`, `status` and `stop`.
+- Packages for Linux (X11), macOS and Windows. The macOS and Windows versions
+  haven't been tried on real computers yet.
+
+[0.1.0]: https://github.com/bete7512/upto/releases/tag/v0.1.0
