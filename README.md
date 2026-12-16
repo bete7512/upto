@@ -7,8 +7,102 @@ simple timeline: what you opened first, where your time went, what you watched
 and listened to, and how you felt. Over time, it helps you understand your
 habits, focus and mood.
 
-> **Status: idea stage.** Nothing is built yet. This document describes the plan,
-> and feedback is welcome.
+![A made-up day in Upto](docs/screenshots/day.png)
+
+> **Status: early version.** The timeline works on Ubuntu. Windows and macOS builds
+> are new and haven't been tried on real computers yet. Encryption, the browser
+> extension and AI are planned. See [what works today](#what-works-today).
+
+## Install
+
+**Linux and macOS**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bete7512/upto/main/install.sh | sh
+```
+
+Or with wget:
+
+```sh
+wget -qO- https://raw.githubusercontent.com/bete7512/upto/main/install.sh | sh
+```
+
+The script picks the right package for your system (`.deb`, `.rpm` or `.dmg`) and
+verifies its checksum. You can also [download `install.sh`](install.sh), read it, and
+run `sh install.sh`.
+
+**macOS (Homebrew)**
+
+```sh
+brew tap bete7512/upto https://github.com/bete7512/upto
+brew trust --cask bete7512/upto/upto
+brew install --cask bete7512/upto/upto
+```
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/bete7512/upto/main/install.ps1 | iex
+```
+
+Installs for your user only. No administrator rights needed.
+
+**Manual download**
+
+Get the installer for your system from the
+[latest release](https://github.com/bete7512/upto/releases/latest):
+
+| System | File |
+|---|---|
+| Ubuntu, Debian | `.deb` (amd64 or arm64) |
+| Fedora, openSUSE | `.rpm` (x86_64 or aarch64) |
+| macOS | `.dmg` (Apple Silicon: `aarch64`, Intel: `x64`) |
+| Windows 10/11 | `-setup.exe` |
+
+> **First launch:** the installers are not code-signed yet. On macOS, if the app won't
+> open, run `xattr -dr com.apple.quarantine /Applications/Upto.app` (Homebrew and
+> `install.sh` do this for you). On Windows, if SmartScreen warns you, choose
+> **More info → Run anyway**.
+
+To build it yourself, see [BUILDING.md](BUILDING.md).
+
+## Use
+
+Open Upto and choose **Start recording**. Upto never starts by itself, not even when
+you log in. While it records, its icon is in the top bar, with Pause and Quit. You can
+close the window and recording continues.
+
+There is also a command line:
+
+| Command | What it does |
+|---|---|
+| `upto run` | Record until stopped |
+| `upto today` | Show your day (`--date 2026-12-31` for another) |
+| `upto mood 4` | Save how you feel, from 1 to 5 |
+| `upto pause`, `upto resume` | Take a break from recording |
+| `upto status`, `upto stop` | Check or stop the recorder |
+
+Your data is one file. To remove everything, stop Upto and delete its folder:
+`~/.local/share/upto` (Linux), `~/Library/Application Support/upto` (macOS) or
+`%LOCALAPPDATA%\upto` (Windows).
+
+## What works today
+
+| | Ubuntu (X11) | Windows | macOS |
+|---|---|---|---|
+| Time per app, idle and lock | Yes | Yes | Yes |
+| Window titles | Yes | Yes | If you allow Upto under Accessibility |
+| Page titles from Chrome, Chromium | Yes, never from incognito | Not yet | Not yet |
+| Page titles from Firefox | Yes, never from private windows | Yes, never from private windows | Not yet |
+| Music and videos | Yes | Yes | Not yet |
+| Mood, timeline, pause, delete | Yes | Yes | Yes |
+| Tried on a real computer | Yes | No | No |
+
+- **Wayland isn't supported yet.** On Ubuntu's login screen, choose "Ubuntu on Xorg".
+- **The data isn't encrypted yet.** Only your user account can read it, but so can any
+  program you run.
+- On a Mac, a video counts as "away" after 3 minutes without input, because Upto can't
+  see that it's playing.
 
 ## Why
 
@@ -42,6 +136,8 @@ lower the day after you're online past 1am".
 
 ## What it tracks
 
+This is the full plan. The [table above](#what-works-today) shows what's ready.
+
 | What | How |
 |---|---|
 | Computer on, lock and unlock | System events |
@@ -55,8 +151,8 @@ lower the day after you're online past 1am".
 | Hosts each app connects to | Network events from the system (later version) |
 
 **No screen recording, screenshots or keylogging.** Upto only reads small text
-events, so it should stay light. The target is under 50 MB of memory and a few
-MB of storage per month.
+events, so it stays light: the recorder uses about 10 MB of memory. The window
+uses more, but only while it's open.
 
 ### When does time count?
 
@@ -68,7 +164,8 @@ Leaving the screen open doesn't count as using it:
   your last input, so those 3 minutes aren't counted either.
 
 If a video keeps playing for an hour with no input, Upto marks the time after
-that as "maybe away", in case you fell asleep. You could change both limits.
+that as "maybe away", in case you fell asleep. You can change both limits in Settings,
+and past days are counted again with the new ones.
 
 ## Privacy
 
@@ -76,11 +173,13 @@ This data is very personal, so privacy is part of the design:
 
 - **Local by default.** No account and no cloud. Nothing leaves your computer
   unless you connect an AI and choose what it can see.
-- **Encrypted** on disk.
+- **Encrypted** on disk (planned).
+- **Private windows stay private.** If Upto can't tell that a browser window is a
+  normal one, it doesn't save the title.
 - **Less is better.** Message contents are never stored. For sensitive
   categories, such as adult sites, only the category and duration are saved.
-- **You're in control.** Pause at any time, exclude any app or site, delete any
-  entry, and have old data removed automatically.
+- **You're in control.** Pause at any time, keep any app private and delete any
+  entry. Excluding single sites and removing old data automatically are planned.
 - **Never hidden.** Upto is always visible while it runs. It's for understanding
   yourself, not for watching someone else.
 
@@ -120,27 +219,29 @@ leaves your computer. With a local model, it doesn't.
   them.
 - **It isn't a medical tool** and doesn't diagnose anything.
 
-## How it would work
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Apps and idle time] --> D[Upto background service]
+    A[Apps, idle time and lock] --> D[Recorder]
     B[Music and videos] --> D
-    C[Browser extension] --> D
-    M[Mood check-in] --> D
-    D --> E[(Encrypted local database)]
-    E --> G[Timeline and patterns]
-    E --> P{Your permissions}
-    P --> F[Your AI app, through MCP]
-    P --> K[AI provider, with your API key]
+    C[Browser extension, planned] -.-> D
+    D --> E[(Local database)]
+    M[Mood check-in] --> E
+    E --> G[Timeline]
+    E -.-> P{Your permissions, planned}
+    P -.-> F[Your AI app, through MCP]
+    P -.-> K[AI provider, with your API key]
 ```
 
-The plan is a small background service written in Rust, with SQLite for storage.
-Time, focus and mood patterns are calculated on your computer and work without
-any AI. Connecting an AI adds topics, music mood and written summaries.
+Two small Rust programs share one SQLite file. The recorder runs in the
+background. The window, made with Tauri, only runs while it's open. Neither
+connects to the internet.
 
-The first version targets Ubuntu with GNOME on X11. Wayland doesn't let apps see
-the active window, so support for it would come later through a GNOME extension.
+The database keeps plain facts, such as "this window from 10:20 to 10:45". What
+counts as active or away is worked out when you look, on your computer and
+without any AI. Connecting an AI would add topics, music mood and written
+summaries.
 
 ## Later: your phone too
 
@@ -158,14 +259,15 @@ offer the same detail.
 
 ## Roadmap
 
-- [ ] **1. Timeline:** startup, lock, apps, idle time, media and mood check-in
+- [x] **1. Timeline:** startup, lock, apps, idle time, media and mood check-in
+- [ ] **Next:** encryption, and keyboard and mouse counts
 - [ ] **2. Browser extension:** sites, searches, videos and AI chat titles
 - [ ] **3. Insights:** focus and mood patterns, plus AI through MCP or your own API
   key, with permissions
 - [ ] **4. Network:** which hosts each app connects to
 - [ ] **5. Phone:** Android app that syncs over the local network
 - [ ] **6. Wearables:** heart rate and sleep, through the phone
-- [ ] **7. Maybe later:** limits and blocking, Wayland, other systems
+- [ ] **7. Maybe later:** limits and blocking, Wayland
 
 ## How is this different?
 
