@@ -75,7 +75,7 @@ that as "maybe away", in case you fell asleep. You could change both limits.
 This data is very personal, so privacy is part of the design:
 
 - **Local by default.** No account and no cloud. Nothing leaves your computer
-  unless you connect an AI app and choose what it can see.
+  unless you connect an AI and choose what it can see.
 - **Encrypted** on disk.
 - **Less is better.** Message contents are never stored. For sensitive
   categories, such as adult sites, only the category and duration are saved.
@@ -86,11 +86,16 @@ This data is very personal, so privacy is part of the design:
 
 ## Choosing what AI can see
 
-Upto would include a small local MCP server, a standard way for AI apps such as
-Claude to ask other programs for data. You could then ask "how was my week?" in
-the AI app you already use.
+AI is optional, and there would be two ways to connect one:
 
-Everything starts **off**. You choose a level for each kind of data:
+- **Your AI app, through MCP.** Upto includes a small local MCP server, a standard
+  way for AI apps such as Claude to ask other programs for data. You could then
+  ask "how was my week?" in the app you already use.
+- **Your own API key.** Upto calls the AI itself, for example to write a summary
+  every evening. The key is kept in your system's password store, and you pay the
+  AI provider directly.
+
+The same permissions apply to both. Everything starts **off**. You choose a level for each kind of data:
 
 | Level | What the AI gets | Example for music |
 |---|---|---|
@@ -103,9 +108,8 @@ Everything starts **off**. You choose a level for each kind of data:
 - **Access log:** see what was read and when, and disconnect at any time.
 - **Sensitive categories** can never go above totals.
 
-The server runs on your computer, but whatever it returns goes to the AI you
-connect. With an online AI, that data leaves your computer. With a local model,
-it doesn't.
+Whatever you allow goes to the AI you connect. With an online AI, that data
+leaves your computer. With a local model, it doesn't.
 
 ## What it can't know
 
@@ -128,11 +132,12 @@ flowchart LR
     E --> G[Timeline and patterns]
     E --> P{Your permissions}
     P --> F[Your AI app, through MCP]
+    P --> K[AI provider, with your API key]
 ```
 
 The plan is a small background service written in Rust, with SQLite for storage.
 Time, focus and mood patterns are calculated on your computer and work without
-any AI. Connecting an AI app adds topics, music mood and written summaries.
+any AI. Connecting an AI adds topics, music mood and written summaries.
 
 The first version targets Ubuntu with GNOME on X11. Wayland doesn't let apps see
 the active window, so support for it would come later through a GNOME extension.
@@ -155,7 +160,8 @@ offer the same detail.
 
 - [ ] **1. Timeline:** startup, lock, apps, idle time, media and mood check-in
 - [ ] **2. Browser extension:** sites, searches, videos and AI chat titles
-- [ ] **3. Insights:** focus and mood patterns, and the MCP server with permissions
+- [ ] **3. Insights:** focus and mood patterns, plus AI through MCP or your own API
+  key, with permissions
 - [ ] **4. Network:** which hosts each app connects to
 - [ ] **5. Phone:** Android app that syncs over the local network
 - [ ] **6. Wearables:** heart rate and sleep, through the phone
