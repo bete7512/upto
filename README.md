@@ -172,8 +172,6 @@ offer the same detail.
 - [ActivityWatch](https://activitywatch.net) is a mature open source tracker for
   apps, websites and idle time, with Android support, sync and add-ons for media,
   input counts and more. It shows what you did.
-- [Synheart](https://synheart.ai) focuses on body and attention signals, such as
-  heart rate and typing patterns, on phones and wearables.
 - [OpenSnitch](https://github.com/evilsocket/opensnitch) is a per-app firewall for
   Linux.
 
